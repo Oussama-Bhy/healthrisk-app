@@ -7,6 +7,7 @@ downloads them once. Both come from Table 2 of the article (Mahajan et al., 2024
 |---|---|---|---|---|---|
 | Diabète | **D9** (Pima Indians) | `data/D9_pima_diabetes.csv` | 768 | `Outcome` | `python manage.py download_data` |
 | Cœur | **D1** (Heart Disease, Comprehensive) | `data/D1_heart_comprehensive.csv` | 1190 | `target` | Manual download (below) |
+| Diabète (symptômes, objectif 3) | **D8** (Early stage diabetes risk, UCI) | `data/D8_early_diabetes.csv` | 520 | `class` | `python manage.py download_data --disease diabetes_symptoms`, or manual from UCI (id 529) |
 
 ## D1 (heart): manual download
 Get `heart_statlog_cleveland_hungary_final.csv` from the IEEE DataPort page
@@ -18,6 +19,10 @@ resting ecg, max heart rate, exercise angina, oldpeak, ST slope, target`.
 Do **not** use D3 (Lapp, 1025 rows) with this model: its codes differ (chest pain 0-3 instead
 of 1-4). The 918-row Kaggle "Heart Failure Prediction" file is this same dataset after removing
 duplicates, but with text-coded columns (ATA, NAP, ...), so it will not load here.
+
+## D8 (symptoms, objective 3)
+File `diabetes_data_upload.csv` from UCI (id 529). Yes/No, Male/Female and Positive/Negative text is converted
+to 1/0 by the loader. Collected from patients of one hospital in Bangladesh (selection bias).
 
 ## Known data problems (handled in code, see `apps/ml_engine/datasets.py`)
 - **D9:** a 0 in glucose, blood pressure, insulin or BMI means "not measured". These become

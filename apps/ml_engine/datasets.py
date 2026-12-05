@@ -40,6 +40,34 @@ DATASETS = {
         "download_url": "https://raw.githubusercontent.com/npradaschnor/Pima-Indians-Diabetes-Dataset/master/diabetes.csv",
         "manual": "Kaggle: 'Diabetes prediction system with KNN algorithm' (Mahgoub), or any copy of the Pima dataset.",
     },
+    "diabetes_symptoms": {
+        "article_id": "D8",
+        "filename": "D8_early_diabetes.csv",
+        "target": ["class"],
+        "aliases": {
+            "age": ["age"],
+            "gender": ["gender", "sex"],
+            "polyuria": ["polyuria"],
+            "polydipsia": ["polydipsia"],
+            "sudden_weight_loss": ["sudden_weight_loss"],
+            "weakness": ["weakness"],
+            "polyphagia": ["polyphagia"],
+            "genital_thrush": ["genital_thrush"],
+            "visual_blurring": ["visual_blurring"],
+            "itching": ["itching"],
+            "irritability": ["irritability"],
+            "delayed_healing": ["delayed_healing"],
+            "partial_paresis": ["partial_paresis"],
+            "muscle_stiffness": ["muscle_stiffness", "muscle_stiness"],
+            "alopecia": ["alopecia"],
+            "obesity": ["obesity"],
+        },
+        "headerless_columns": None,
+        "zero_is_missing": [],  # no missing values in D8
+        "download_url": "https://archive.ics.uci.edu/static/public/529/data.csv",
+        "manual": ("UCI 'Early Stage Diabetes Risk Prediction' (id 529), file diabetes_data_upload.csv, "
+                   "https://archive.ics.uci.edu/dataset/529 , or the Kaggle copy 'Early Stage Diabetes Risk Prediction'."),
+    },
     "heart": {
         "article_id": "D1",
         "filename": "D1_heart_comprehensive.csv",
@@ -66,6 +94,24 @@ DATASETS = {
                    "heart_statlog_cleveland_hungary_final.csv (free IEEE login), also mirrored on Kaggle."),
     },
 }
+
+
+# Text codes found in questionnaire datasets (D8 uses Yes/No, Male/Female, Positive/Negative).
+TEXT_CODES = {"yes": 1, "no": 0, "male": 1, "female": 0, "m": 1, "f": 0,
+              "positive": 1, "negative": 0, "true": 1, "false": 0}
+
+
+def _to_numeric(series):
+    """Numbers stay numbers; 'Yes'/'No'-style text is mapped through TEXT_CODES.
+
+    Checks "is it numeric?" instead of "is it object?" because recent pandas
+    versions store text in a dedicated string dtype, not `object`.
+    """
+    if pd.api.types.is_numeric_dtype(series):
+        return pd.to_numeric(series, errors="coerce")
+    text = series.astype(str).str.strip().str.lower()
+    mapped = text.map(TEXT_CODES)
+    return mapped.where(mapped.notna(), pd.to_numeric(text, errors="coerce"))
 
 
 def _norm(name):
@@ -116,12 +162,12 @@ def load_dataset(disease, path=None, drop_duplicates=True):
                 f"Column for {feat!r} not found (looked for {cfg['aliases'][feat]}). "
                 f"Columns in file: {list(df.columns)}. Fix `aliases` in apps/ml_engine/datasets.py."
             )
-        X[feat] = pd.to_numeric(df[match], errors="coerce")
+        X[feat] = _to_numeric(df[match])
 
     target = next((t for t in cfg["target"] if t in df.columns), None)
     if target is None:
         raise ValueError(f"Target column not found (looked for {cfg['target']}). Columns: {list(df.columns)}")
-    y = pd.to_numeric(df[target], errors="coerce")
+    y = _to_numeric(df[target])
 
     for col in cfg["zero_is_missing"]:
         X.loc[X[col] == 0, col] = float("nan")
