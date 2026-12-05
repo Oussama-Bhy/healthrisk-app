@@ -7,9 +7,10 @@ from apps.accounts.models import User
 from apps.patients.models import Consultation
 
 from .predictor import UnknownDisease, predict_risk, risk_level, what_if
+from .testing import HeuristicOnlyMixin
 
 
-class PredictorTests(TestCase):
+class PredictorTests(HeuristicOnlyMixin, TestCase):
     def test_reference_profile_is_low_risk(self):
         self.assertEqual(predict_risk("diabetes", {})["risk_level"], "low")
 
@@ -36,8 +37,9 @@ class PredictorTests(TestCase):
         self.assertEqual(risk_level(0.8), "high")
 
 
-class ApiAndFormTests(TestCase):
+class ApiAndFormTests(HeuristicOnlyMixin, TestCase):
     def setUp(self):
+        super().setUp()
         self.patient_user = User.objects.create_user("pat", password="pass12345!", role="patient")
         self.client.login(username="pat", password="pass12345!")
 
@@ -134,3 +136,20 @@ class TrainCommandTest(TestCase):
                 self.assertIn("auc", r["model_info"])
                 clear_model_cache()
         clear_model_cache()
+
+
+class D8CodingTests(TestCase):
+    COLS = ("Age,Gender,Polyuria,Polydipsia,sudden weight loss,weakness,Polyphagia,Genital thrush,"
+            "visual blurring,Itching,Irritability,delayed healing,partial paresis,muscle stiffness,"
+            "Alopecia,Obesity,class")
+
+    def test_yes_no_text_is_converted(self):
+        row_pos = "40,Male," + ",".join(["Yes"] * 14) + ",Positive"
+        row_neg = "30,Female," + ",".join(["No"] * 14) + ",Negative"
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "d8.csv"; p.write_text("\n".join([self.COLS, row_pos, row_neg]) + "\n")
+            X, y, info = load_dataset("diabetes_symptoms", p)
+        self.assertEqual(list(y), [1, 0])
+        self.assertEqual(int(X.loc[0, "gender"]), 1)
+        self.assertEqual(int(X.loc[1, "polyuria"]), 0)
+        self.assertEqual(X.shape[1], 16)

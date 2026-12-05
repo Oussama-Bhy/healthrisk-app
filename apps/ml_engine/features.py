@@ -56,6 +56,31 @@ DISEASES = {
                          {"value": 2, "label": "Plate"}, {"value": 3, "label": "Descendante"}]},
         ],
     },
+    # ---- D8: Early stage diabetes risk (UCI, 520 people, 16 questionnaire answers) ----
+    # Objective 3 (public self-assessment): symptoms the person declares, no lab result.
+    "diabetes_symptoms": {
+        "label": "Diabète (symptômes déclarés)",
+        "dataset": "D8",
+        "features": [
+            {"name": "age", "label": "Âge", "unit": "ans", "min": 16, "max": 100, "default": 35, "weight": 0.8, "modifiable": False},
+            {"name": "gender", "label": "Sexe", "unit": "", "min": 0, "max": 1, "default": 0, "weight": 0.0, "modifiable": False,
+             "choices": [{"value": 0, "label": "Femme"}, {"value": 1, "label": "Homme"}]},
+            {"name": "polyuria", "label": "Urinez-vous beaucoup plus que d'habitude ?", "unit": "", "min": 0, "max": 1, "default": 0, "weight": 1.8, "modifiable": False, "choices": YES_NO},
+            {"name": "polydipsia", "label": "Avez-vous très soif en permanence ?", "unit": "", "min": 0, "max": 1, "default": 0, "weight": 1.8, "modifiable": False, "choices": YES_NO},
+            {"name": "sudden_weight_loss", "label": "Avez-vous perdu du poids rapidement sans le chercher ?", "unit": "", "min": 0, "max": 1, "default": 0, "weight": 1.2, "modifiable": False, "choices": YES_NO},
+            {"name": "weakness", "label": "Vous sentez-vous anormalement faible ou fatigué ?", "unit": "", "min": 0, "max": 1, "default": 0, "weight": 0.5, "modifiable": False, "choices": YES_NO},
+            {"name": "polyphagia", "label": "Avez-vous une faim excessive ?", "unit": "", "min": 0, "max": 1, "default": 0, "weight": 0.8, "modifiable": False, "choices": YES_NO},
+            {"name": "genital_thrush", "label": "Avez-vous des mycoses génitales à répétition ?", "unit": "", "min": 0, "max": 1, "default": 0, "weight": 0.6, "modifiable": False, "choices": YES_NO},
+            {"name": "visual_blurring", "label": "Votre vision est-elle floue ?", "unit": "", "min": 0, "max": 1, "default": 0, "weight": 0.7, "modifiable": False, "choices": YES_NO},
+            {"name": "itching", "label": "Avez-vous des démangeaisons ?", "unit": "", "min": 0, "max": 1, "default": 0, "weight": 0.0, "modifiable": False, "choices": YES_NO},
+            {"name": "irritability", "label": "Êtes-vous plus irritable que d'habitude ?", "unit": "", "min": 0, "max": 1, "default": 0, "weight": 0.8, "modifiable": False, "choices": YES_NO},
+            {"name": "delayed_healing", "label": "Vos plaies cicatrisent-elles lentement ?", "unit": "", "min": 0, "max": 1, "default": 0, "weight": 0.3, "modifiable": False, "choices": YES_NO},
+            {"name": "partial_paresis", "label": "Avez-vous une faiblesse partielle d'un membre (difficulté à le bouger) ?", "unit": "", "min": 0, "max": 1, "default": 0, "weight": 1.1, "modifiable": False, "choices": YES_NO},
+            {"name": "muscle_stiffness", "label": "Avez-vous des raideurs musculaires ?", "unit": "", "min": 0, "max": 1, "default": 0, "weight": 0.3, "modifiable": False, "choices": YES_NO},
+            {"name": "alopecia", "label": "Perdez-vous vos cheveux ou vos poils ?", "unit": "", "min": 0, "max": 1, "default": 0, "weight": 0.0, "modifiable": False, "choices": YES_NO},
+            {"name": "obesity", "label": "Êtes-vous en situation d'obésité ?", "unit": "", "min": 0, "max": 1, "default": 0, "weight": 0.6, "modifiable": True, "choices": YES_NO},
+        ],
+    },
     # ---- No dataset chosen yet (objective 1 may take D13): demo heuristic only ----
     "kidney": {
         "label": "Maladie rénale",

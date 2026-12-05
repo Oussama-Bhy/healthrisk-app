@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% load static obj03_tags ml_tags %}
+{% block title %}Auto-évaluation du risque de diabète{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{% static 'obj03/self_assessment.css' %}">
+
+<h1>Auto-évaluation du risque de diabète</h1>
+<p class="lead">Répondez à quelques questions sur vos symptômes. Vous obtenez un niveau de risque et un conseil pour la suite. Cela prend deux minutes.</p>
+<p class="sa-note"><strong>{{ disclaimer }}</strong>
+  {% if not user.is_authenticated %}Vos réponses ne sont pas enregistrées.{% endif %}</p>
+<p class="sa-urgent">{{ urgent_note }}</p>
+
+{% if error %}<p class="errorlist" role="alert">{{ error }}</p>{% endif %}
+
+{% if result %}
+<section class="sa-result {{ result.risk_level }}" aria-live="polite">
+  <h2>{{ level.title }}</h2>
+  <p>{{ level.summary }}</p>
+  {% if factors %}
+  <p><strong>Les réponses qui pèsent le plus :</strong> {{ factors|join:", " }}.</p>
+  {% endif %}
+  <h3>Que faire ensuite</h3>
+  <ul>{% for a in level.actions %}<li>{{ a }}</li>{% endfor %}</ul>
+  <p class="sa-score">Score indicatif : {{ percent }} %.
+    {% if result.source == "heuristic" %}Mode démonstration : aucun modèle entraîné pour ce questionnaire.{% endif %}</p>
+  {% if saved %}<p>Résultat ajouté à votre historique.</p>{% endif %}
+  <details>
+    <summary>À propos de ce résultat</summary>
+    {% if result.model_info %}
+    <p class="sa-note">Modèle entraîné sur le jeu de données {{ result.model_info.dataset }} de l'article (520 personnes), qualité mesurée en validation croisée : AUC {{ result.model_info.auc }}, rappel {{ result.model_info.recall }}.</p>
+    {% endif %}
+    <p class="sa-note">Ce jeu de données vient de patients d'un hôpital du diabète au Bangladesh, comparés à des personnes sans diabète. Les scores sont donc plus flatteurs que dans la population générale. Le résultat est une aide à la décision, pas une mesure de votre glycémie.</p>
+  </details>
+</section>
+<p>Vous pouvez modifier une réponse ci-dessous et recalculer.</p>
+{% endif %}
+
+<form method="post" novalidate>
+  {% csrf_token %}
+  <fieldset class="sa-group sa-profile">
+    <legend>Vous</legend>
+    {% for f in profile %}
+    <div class="sa-q">
+      <label class="q" for="{{ f.name }}">{{ f.label }}{% if f.unit %} ({{ f.unit }}){% endif %}</label>
+      {% if f.choices %}
+      <select id="{{ f.name }}" name="{{ f.name }}" required>
+        <option value="" {% if not answers|dictget:f.name %}selected{% endif %} disabled>Choisir</option>
+        {% for c in f.choices %}<option value="{{ c.value }}" {% answer answers f.name c.value as chk %}{% if chk %}selected{% endif %}>{{ c.label }}</option>{% endfor %}
+      </select>
+      {% else %}
+      <input id="{{ f.name }}" name="{{ f.name }}" type="number" min="{{ f.min }}" max="{{ f.max }}" step="1"
+             value="{{ answers|dictget:f.name }}" required>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </fieldset>
+
+  <fieldset class="sa-group">
+    <legend>Vos symptômes ces derniers mois</legend>
+    {% for f in questions %}
+    <div class="sa-q" role="radiogroup" aria-label="{{ f.label }}">
+      <p class="q">{{ f.label }}</p>
+      <div class="sa-pills">
+        {% for c in f.choices %}
+        <label><input type="radio" name="{{ f.name }}" value="{{ c.value }}" {% answer answers f.name c.value %} required><span>{{ c.label }}</span></label>
+        {% endfor %}
+      </div>
+    </div>
+    {% endfor %}
+  </fieldset>
+
+  {% if can_save %}
+  <p><label><input type="checkbox" name="save" value="1" {% if answers.save %}checked{% endif %}> Ajouter ce résultat à mon historique</label></p>
+  {% endif %}
+  <p><button type="submit">Voir mon niveau de risque</button></p>
+</form>
+{% endblock %}

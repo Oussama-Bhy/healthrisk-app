@@ -1,0 +1,25 @@
+.sa-note { color: var(--muted); font-size: .95rem; max-width: 60ch; }
+.sa-urgent { border-left: 4px solid var(--high); padding: .5rem .9rem; background: var(--surface); margin: 1rem 0; }
+fieldset.sa-group { border: 1px solid var(--line); border-radius: 6px; background: var(--surface); margin: 1.2rem 0; padding: .6rem 1.1rem 1rem; }
+fieldset.sa-group legend { font-weight: 700; padding: 0 .4rem; }
+.sa-q { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; padding: .55rem 0; border-bottom: 1px solid var(--line); }
+.sa-q:last-child { border-bottom: 0; }
+.sa-q .q { flex: 1 1 18rem; font-weight: 600; margin: 0; }
+.sa-pills { display: flex; gap: .5rem; }
+.sa-pills label { margin: 0; font-weight: 400; }
+.sa-pills input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.sa-pills span { display: inline-block; min-width: 4.2rem; text-align: center; padding: .4rem .9rem; border: 1px solid var(--line); border-radius: 99px; cursor: pointer; background: var(--paper); }
+.sa-pills input:checked + span { background: var(--brand); border-color: var(--brand); color: #fff; }
+.sa-pills input:focus-visible + span { outline: 3px solid var(--brand); outline-offset: 2px; }
+.sa-profile .sa-q input[type=number], .sa-profile .sa-q select { max-width: 10rem; }
+.sa-result { border: 2px solid var(--line); border-radius: 6px; padding: 1rem 1.2rem; background: var(--surface); margin: 1.5rem 0; }
+.sa-result.low { border-color: var(--low); }
+.sa-result.moderate { border-color: var(--moderate); }
+.sa-result.high { border-color: var(--high); }
+.sa-result h2 { margin-top: 0; }
+.sa-result.low h2 { color: var(--low); } .sa-result.moderate h2 { color: var(--moderate); } .sa-result.high h2 { color: var(--high); }
+.sa-score { color: var(--muted); font-size: .9rem; }
+.sa-profile input[type=number], .sa-profile select {
+  padding: .5rem .7rem; font: inherit; min-width: 7rem; border: 1px solid var(--line);
+  border-radius: 4px; background: var(--paper); color: var(--ink);
+}
