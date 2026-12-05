@@ -1,0 +1,33 @@
+<!doctype html>
+{% load static %}
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Suivi du risque{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="{% url 'home' %}">Suivi du risque</a>
+  <nav aria-label="Navigation principale">
+    <a href="{% url 'objectives_index' %}">Objectifs</a>
+    {% if user.is_authenticated %}
+      <a href="{% url 'dashboard' %}">Tableau de bord</a>
+      <a href="{% url 'history' %}">Historique</a>
+      {% if user.is_staff %}<a href="{% url 'admin:index' %}">Admin</a>{% endif %}
+      <form method="post" action="{% url 'logout' %}">{% csrf_token %}
+        <button class="link" type="submit">Se déconnecter ({{ user.username }})</button>
+      </form>
+    {% else %}
+      <a href="{% url 'login' %}">Se connecter</a>
+      <a href="{% url 'register' %}">Créer un compte</a>
+    {% endif %}
+  </nav>
+</header>
+<main>
+  {% if messages %}<div class="messages">{% for m in messages %}<p class="{{ m.tags }}">{{ m }}</p>{% endfor %}</div>{% endif %}
+  {% block content %}{% endblock %}
+</main>
+</body>
+</html>

@@ -1,0 +1,92 @@
+# Suivi du risque - Projet Advanced Machine Learning
+
+Base Django pour le projet basé sur l'article *A comparative evaluation of machine
+learning ensemble approaches for disease prediction using multiple datasets*
+(Mahajan et al., Health and Technology, 2024).
+
+L'application fournit le socle commun (comptes, patients, historique, moteur de
+prédiction, API). Chaque membre développe **un objectif** dans son propre module.
+
+## Démarrage rapide
+
+```bash
+git clone <URL_DU_DEPOT>
+cd healthrisk-app
+python -m venv .venv
+source .venv/bin/activate        # Windows : .venv\Scripts\activate
+pip install -r requirements.txt
+cp .env.example .env             # optionnel en local
+python manage.py migrate
+python manage.py createsuperuser
+python manage.py runserver
+```
+
+Ouvrir http://127.0.0.1:8000. Lancer les tests : `python manage.py test`.
+
+## Structure
+
+```
+config/                    réglages Django et URLs racine
+apps/
+  accounts/                utilisateur avec rôle (patient, médecin, institution)
+  patients/                Patient + Consultation (historique des scores)
+  ml_engine/               TOUT ce qui touche aux modèles
+    features.py              variables de chaque maladie (diabète, cœur, rein)
+    predictor.py             predict_risk(), what_if(), explain()
+    artifacts/               modèles entraînés (.joblib, non versionnés)
+    management/commands/     train_baseline
+  core/                    accueil, tableau de bord, catalogue des 9 objectifs
+  objectives/
+    obj01_screening/ ... obj09_followup/    un module par objectif
+templates/  static/  data/
+```
+
+## Comment le moteur de prédiction fonctionne
+
+Tout passe par une seule fonction :
+
+```python
+from apps.ml_engine.predictor import predict_risk, what_if
+
+predict_risk("diabetes", {"age": 52, "bmi": 31, "glucose": 140})
+# {"probability": 0.41, "risk_level": "moderate",
+#  "contributions": {"glucose": 0.17, ...}, "source": "heuristic" | "model", ...}
+```
+
+- Sans modèle entraîné, une règle simple de démonstration répond (`source: "heuristic"`),
+  donc l'application tourne dès le premier jour.
+- Dès qu'un fichier `apps/ml_engine/artifacts/<maladie>.joblib` existe, il est utilisé
+  (`source: "model"`). Format attendu :
+  `joblib.dump({"model": estimateur_avec_predict_proba, "feature_names": [...]}, chemin)`.
+- Entraîner une base de départ : `python manage.py train_baseline --help`.
+- L'explication actuelle (`explain`) est indépendante du modèle. Le module SHAP la
+  remplace en gardant le même format de retour `{variable: effet}`.
+- Les seuils de risque sont dans `RISK_THRESHOLDS` (`config/settings.py`). Ils sont
+  volontairement bas : manquer un malade coûte plus cher qu'une fausse alerte.
+
+API JSON (utilisateur connecté) : `POST /ml/api/predict/<maladie>/` avec un corps JSON.
+Maladies disponibles : `diabetes`, `heart`, `kidney`. Pour en ajouter, modifier `features.py`.
+
+## Les 9 objectifs
+
+| N° | Module | Recommandé |
+|----|--------|-----------|
+| 1 | `obj01_screening` : dépistage en médecine générale | oui |
+| 2 | `obj02_triage` : priorisation aux urgences | |
+| 3 | `obj03_self_assessment` : auto-évaluation du risque | oui |
+| 4 | `obj04_remote_monitoring` : suivi à distance (diabète) | oui |
+| 5 | `obj05_exams` : aide à la décision pour les examens | |
+| 6 | `obj06_skin` : pré-analyse des lésions de la peau | |
+| 7 | `obj07_prevention` : campagnes de prévention | |
+| 8 | `obj08_insurance` : programmes pour assurances | |
+| 9 | `obj09_followup` : suivi personnalisé du risque | oui |
+
+Remplissez le propriétaire dans le `README.md` de votre module. Détails du travail
+d'équipe dans `CONTRIBUTING.md`.
+
+## Exigences communes (issues du PDF des objectifs)
+
+- Aide à la décision : le modèle assiste le professionnel, il ne pose pas de diagnostic.
+- Priorité au rappel (recall) : seuil réglé pour limiter les faux négatifs.
+- Protection des données : données de santé sensibles, pas de données réelles dans git.
+- Explicabilité : chaque prédiction affiche ses facteurs explicatifs.

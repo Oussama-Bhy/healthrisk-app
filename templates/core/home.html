@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Prédire le risque de maladie chronique, et le suivre dans le temps</h1>
+<p class="lead">Application de base du projet Advanced Machine Learning, construite sur l'article de Mahajan et al. (2024). Chaque membre de l'équipe développe un objectif dans son propre module.</p>
+{% if not user.is_authenticated %}
+  <p><a class="btn" href="{% url 'register' %}">Créer un compte</a> <a href="{% url 'login' %}">Se connecter</a></p>
+{% else %}
+  <p><a class="btn" href="{% url 'dashboard' %}">Ouvrir le tableau de bord</a></p>
+{% endif %}
+<h2>Objectifs recommandés</h2>
+<div class="grid">
+  {% for o in recommended %}
+  <article class="card">
+    <h3>Objectif {{ o.n }} : {{ o.title }}</h3>
+    <p>{{ o.summary }}</p>
+    <p><a href="{% url 'objectives_index' %}{{ o.slug }}/">Ouvrir</a></p>
+  </article>
+  {% endfor %}
+</div>
+{% endblock %}

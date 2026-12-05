@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+db.sqlite3
+staticfiles/
+.idea/
+.vscode/
+# Trained models are shared through releases or a drive, not git (they get big)
+apps/ml_engine/artifacts/*.joblib
+# Raw datasets stay local
+data/*.csv

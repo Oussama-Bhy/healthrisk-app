@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Historique{% endblock %}
+{% block content %}
+<h1>Historique des consultations</h1>
+{% if consultations %}
+<table>
+  <thead><tr><th>Date</th><th>Patient</th><th>Maladie</th><th>Risque</th><th>Niveau</th></tr></thead>
+  <tbody>
+  {% for c in consultations %}
+    <tr>
+      <td>{{ c.created_at|date:"d/m/Y H:i" }}</td>
+      <td><a href="{% url 'patient_detail' c.patient.pk %}">{{ c.patient }}</a></td>
+      <td>{{ c.disease }}</td>
+      <td>{% widthratio c.probability 1 100 %} %</td>
+      <td class="badge {{ c.risk_level }}">{{ c.risk_level }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p>Aucune consultation enregistrée. <a href="{% url 'dashboard' %}">Calculez un premier risque</a> pour démarrer l'historique.</p>
+{% endif %}
+{% endblock %}

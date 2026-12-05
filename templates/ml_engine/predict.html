@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% load ml_tags %}
+{% block title %}Risque : {{ config.label }}{% endblock %}
+{% block content %}
+<h1>Risque : {{ config.label }}</h1>
+<p class="lead">Saisissez les mesures. Les champs vides prennent une valeur de référence.</p>
+{% if error %}<p class="errorlist">{{ error }}</p>{% endif %}
+
+<form method="post" class="stack">
+  {% csrf_token %}
+  {% if patients %}
+    <label for="patient">Patient (optionnel : enregistre la consultation)</label>
+    <select id="patient" name="patient">
+      <option value="">Ne pas enregistrer</option>
+      {% for p in patients %}<option value="{{ p.pk }}">{{ p }}</option>{% endfor %}
+    </select>
+  {% endif %}
+  {% for f in config.features %}
+    <label for="{{ f.name }}">{{ f.label }} <span class="unit">{{ f.unit }}</span></label>
+    <input id="{{ f.name }}" name="{{ f.name }}" type="number" step="any"
+           min="{{ f.min }}" max="{{ f.max }}" placeholder="{{ f.default }}"
+           value="{% if result %}{{ result.inputs|dictget:f.name }}{% endif %}">
+  {% endfor %}
+  <p><button type="submit">Calculer le risque</button></p>
+</form>
+
+{% if result %}
+<h2>Résultat</h2>
+<div class="risk {{ result.risk_level }}">
+  <span class="num">{% widthratio result.probability 1 100 %} %</span>
+  <span class="badge {{ result.risk_level }}">Risque {{ result.risk_level }}</span>
+</div>
+{% if result.source == "heuristic" %}
+<p class="notice">Aucun modèle entraîné pour cette maladie : le score vient d'une règle simple de démonstration. Entraînez un modèle avec <code>python manage.py train_baseline</code>.</p>
+{% endif %}
+<h2>Ce qui fait varier le risque</h2>
+<table>
+  <thead><tr><th>Facteur</th><th>Effet sur le risque</th></tr></thead>
+  <tbody>
+  {% for r in result.rows %}
+    <tr><td>{{ r.label }}</td>
+        <td>{% if r.impact > 0 %}+{% endif %}{% widthratio r.impact 1 100 %} points</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+<p class="notice">Cet outil aide le médecin à décider. Il ne pose pas de diagnostic.</p>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Objectif {{ objective.n }}{% endblock %}
+{% block content %}
+<h1>Objectif {{ objective.n }} : {{ objective.title }}</h1>
+<p class="lead">{{ objective.summary }}</p>
+<p class="notice">Page provisoire. Le propriétaire de ce module la remplace dans <code>apps/objectives/{{ objective.app }}/</code>.</p>
+<h2>À faire</h2>
+<ul class="todo">
+  <li>Créer les écrans de l'objectif (vues, URLs, templates).</li>
+  <li>Appeler <code>predict_risk()</code> depuis <code>apps.ml_engine.predictor</code> pour obtenir le score.</li>
+  <li>Ajouter vos modèles si besoin, puis <code>makemigrations {{ objective.app }}</code>.</li>
+  <li>Compléter le README du module et vos tests.</li>
+</ul>
+<p>Utilisateurs cibles : {{ objective.users }}.</p>
+{% endblock %}

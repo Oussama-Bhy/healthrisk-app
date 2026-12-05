@@ -1,0 +1,11 @@
+Django>=5.0,<6.0
+scikit-learn>=1.4
+pandas>=2.0
+joblib>=1.3
+# Optional, for the explainability objective (install when needed):
+# shap>=0.45
+# Optional, for gradient boosting variants:
+# xgboost
+# lightgbm
+# catboost
+# imbalanced-learn

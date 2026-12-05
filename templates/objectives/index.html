@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Objectifs{% endblock %}
+{% block content %}
+<h1>Les 9 objectifs du projet</h1>
+<p class="lead">Chaque objectif a son module dans <code>apps/objectives/</code>. Les objectifs recommandés sont marqués.</p>
+<div class="grid">
+  {% for o in objectives %}
+  <article class="card">
+    <h3>{{ o.n }}. {{ o.title }}</h3>
+    {% if o.recommended %}<span class="tag">Recommandé</span>{% endif %}
+    <p>{{ o.summary }}</p>
+    <p>Utilisateurs : {{ o.users }}{% if o.datasets %} · Données : {{ o.datasets }}{% endif %}</p>
+    <p><a href="{{ o.slug }}/">Ouvrir le module</a></p>
+  </article>
+  {% endfor %}
+</div>
+{% endblock %}
