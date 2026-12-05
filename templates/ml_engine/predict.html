@@ -17,9 +17,17 @@
   {% endif %}
   {% for f in config.features %}
     <label for="{{ f.name }}">{{ f.label }} <span class="unit">{{ f.unit }}</span></label>
+    {% if f.choices %}
+    <select id="{{ f.name }}" name="{{ f.name }}">
+      {% for c in f.choices %}
+      <option value="{{ c.value }}" {% if result %}{% if result.inputs|dictget:f.name == c.value %}selected{% endif %}{% elif f.default == c.value %}selected{% endif %}>{{ c.label }}</option>
+      {% endfor %}
+    </select>
+    {% else %}
     <input id="{{ f.name }}" name="{{ f.name }}" type="number" step="any"
            min="{{ f.min }}" max="{{ f.max }}" placeholder="{{ f.default }}"
            value="{% if result %}{{ result.inputs|dictget:f.name }}{% endif %}">
+    {% endif %}
   {% endfor %}
   <p><button type="submit">Calculer le risque</button></p>
 </form>
@@ -32,6 +40,8 @@
 </div>
 {% if result.source == "heuristic" %}
 <p class="notice">Aucun modèle entraîné pour cette maladie : le score vient d'une règle simple de démonstration. Entraînez un modèle avec <code>python manage.py train_baseline</code>.</p>
+{% elif result.model_info %}
+<p class="notice">Modèle entraîné sur le dataset {{ result.model_info.dataset }} de l'article. Qualité mesurée en validation croisée : AUC {{ result.model_info.auc }}, rappel {{ result.model_info.recall }}.</p>
 {% endif %}
 <h2>Ce qui fait varier le risque</h2>
 <table>

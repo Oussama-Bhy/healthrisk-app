@@ -63,3 +63,74 @@ class ApiAndFormTests(TestCase):
     def test_form_shows_error_on_bad_input(self):
         r = self.client.post(reverse("predict_form", args=["diabetes"]), {"bmi": "abc"})
         self.assertContains(r, "Valeur invalide")
+
+
+import tempfile
+from pathlib import Path
+
+from django.core.management import call_command
+from django.test import override_settings
+
+from .datasets import load_dataset
+from .predictor import clear_model_cache
+
+HEART_COLS = ["age", "sex", "chest pain type", "resting bp s", "cholesterol", "fasting blood sugar",
+              "resting ecg", "max heart rate", "exercise angina", "oldpeak", "ST slope", "target"]
+
+
+def _write_heart_csv(path, n=160):
+    import numpy as np
+    rng = np.random.default_rng(1)
+    rows = []
+    for i in range(n):
+        age = int(rng.integers(30, 75)); bp = int(rng.integers(100, 180)); chol = int(rng.integers(150, 320))
+        mhr = int(rng.integers(90, 190)); ang = int(rng.integers(0, 2))
+        target = int(age / 75 + ang + (180 - mhr) / 90 + rng.normal(0, .4) > 1.6)
+        rows.append([age, int(rng.integers(0, 2)), int(rng.integers(1, 5)), bp, chol, int(rng.integers(0, 2)),
+                     int(rng.integers(0, 3)), mhr, ang, round(float(rng.uniform(0, 3)), 1), int(rng.integers(0, 4)), target])
+    rows.append(rows[0])               # an exact duplicate, must be dropped
+    rows[1][4] = 0                     # D1 stores missing cholesterol as 0
+    rows[2][3] = 0                     # and missing blood pressure
+    import csv
+    with open(path, "w", newline="") as f:
+        w = csv.writer(f); w.writerow(HEART_COLS); w.writerows(rows)
+
+
+class DatasetLoaderTests(TestCase):
+    def test_heart_columns_map_zero_missing_and_duplicates(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "h.csv"; _write_heart_csv(p)
+            X, y, info = load_dataset("heart", p)
+        self.assertEqual(list(X.columns)[:3], ["age", "sex", "chest_pain_type"])
+        self.assertEqual(info["duplicates_dropped"], 1)
+        self.assertEqual(info["missing_per_column"], {"resting_bp": 1, "cholesterol": 1})
+
+    def test_missing_column_gives_helpful_error(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "bad.csv"; p.write_text("foo,bar,outcome\n1,2,0\n3,4,1\n")
+            with self.assertRaises(ValueError) as ctx:
+                load_dataset("diabetes", p)
+        self.assertIn("Columns in file", str(ctx.exception))
+
+    def test_headerless_pima_file(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "pima.csv"
+            p.write_text("6,148,72,35,0,33.6,0.627,50,1\n1,85,66,29,0,26.6,0.351,31,0\n")
+            X, y, info = load_dataset("diabetes", p)
+        self.assertEqual(len(X), 2)
+        self.assertEqual(int(X.loc[0, "glucose"]), 148)
+        self.assertTrue(X["insulin"].isna().all())  # the 0 insulin values are "not measured"
+
+
+class TrainCommandTest(TestCase):
+    def test_train_then_predict_uses_the_model(self):
+        with tempfile.TemporaryDirectory() as art, tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "h.csv"; _write_heart_csv(p, n=200)
+            with override_settings(ML_ARTIFACTS_DIR=Path(art)):
+                clear_model_cache()
+                call_command("train_baseline", disease="heart", csv=str(p), folds=3, repeats=1, verbosity=0)
+                r = predict_risk("heart", {"age": 70, "max_heart_rate": 100, "exercise_angina": 1})
+                self.assertEqual(r["source"], "model")
+                self.assertIn("auc", r["model_info"])
+                clear_model_cache()
+        clear_model_cache()

@@ -18,6 +18,8 @@ pip install -r requirements.txt
 cp .env.example .env             # optionnel en local
 python manage.py migrate
 python manage.py createsuperuser
+python manage.py download_data     # datasets D9 (auto) et D1 (manuel, voir data/README.md)
+python manage.py train_baseline --disease diabetes
 python manage.py runserver
 ```
 
@@ -58,14 +60,18 @@ predict_risk("diabetes", {"age": 52, "bmi": 31, "glucose": 140})
 - Dès qu'un fichier `apps/ml_engine/artifacts/<maladie>.joblib` existe, il est utilisé
   (`source: "model"`). Format attendu :
   `joblib.dump({"model": estimateur_avec_predict_proba, "feature_names": [...]}, chemin)`.
-- Entraîner une base de départ : `python manage.py train_baseline --help`.
+- Datasets choisis (article Mahajan et al.) : **D9** (Pima) pour le diabète et **D1** (Heart Disease
+  Comprehensive) pour le cœur. Détails, nettoyage et téléchargement dans `data/README.md`.
+- Entraîner le modèle : `python manage.py train_baseline --disease diabetes` (6 métriques de
+  l'article, validation croisée 5x5, doublons supprimés, imputation dans chaque fold).
+- `kidney` n'a pas encore de dataset : il reste en mode démonstration (règle simple).
 - L'explication actuelle (`explain`) est indépendante du modèle. Le module SHAP la
   remplace en gardant le même format de retour `{variable: effet}`.
 - Les seuils de risque sont dans `RISK_THRESHOLDS` (`config/settings.py`). Ils sont
   volontairement bas : manquer un malade coûte plus cher qu'une fausse alerte.
 
 API JSON (utilisateur connecté) : `POST /ml/api/predict/<maladie>/` avec un corps JSON.
-Maladies disponibles : `diabetes`, `heart`, `kidney`. Pour en ajouter, modifier `features.py`.
+Maladies disponibles : `diabetes` (D9), `heart` (D1), `kidney` (démo, pas de dataset). Pour en ajouter, modifier `features.py`.
 
 ## Les 9 objectifs
 

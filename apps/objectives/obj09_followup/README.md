@@ -3,7 +3,7 @@
 Score de stacking à chaque consultation, explication SHAP, conseils ciblés et simulation « et si… ? ».
 
 - **Users:** Patients chroniques et médecins
-- **Datasets:** Diabète + cœur
+- **Datasets:** D9 (diabète, Pima) + D1 (cœur, comprehensive), voir `data/README.md`
 - **Owner:** _write your name here_
 - **Branch:** `feature/obj09-followup`
 

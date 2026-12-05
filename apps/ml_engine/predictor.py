@@ -105,6 +105,15 @@ def predict_risk(disease, values):
         raise UnknownDisease(disease)
     inputs = _clean_inputs(disease, values)
     probability, source = _proba(disease, inputs)
+    artifact = _load_artifact(disease) if source == "model" else None
+    model_info = None
+    if artifact is not None and artifact.get("metrics"):
+        m = artifact["metrics"]
+        model_info = {
+            "dataset": artifact.get("dataset"),
+            "auc": round(m["roc_auc"]["mean"], 3) if "roc_auc" in m else None,
+            "recall": round(m["recall"]["mean"], 3) if "recall" in m else None,
+        }
     return {
         "disease": disease,
         "probability": round(probability, 4),
@@ -112,6 +121,7 @@ def predict_risk(disease, values):
         "contributions": explain(disease, inputs, probability),
         "inputs": inputs,
         "source": source,  # "model" or "heuristic"
+        "model_info": model_info,  # cross-validated quality of the trained model, if any
     }
 
 

@@ -40,5 +40,5 @@ OBJECTIVES = [
     {"n": 9, "slug": "followup", "app": "obj09_followup", "recommended": True,
      "title": "Suivi personnalisé du risque",
      "summary": "Score de stacking à chaque consultation, explication SHAP, conseils ciblés et simulation « et si… ? ».",
-     "users": "Patients chroniques et médecins", "datasets": "Diabète + cœur"},
+     "users": "Patients chroniques et médecins", "datasets": "D9 (diabète) + D1 (cœur)"},
 ]

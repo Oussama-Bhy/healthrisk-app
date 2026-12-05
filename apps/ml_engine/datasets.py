@@ -1,0 +1,145 @@
+"""How each raw CSV from the article maps onto the app's feature names.
+
+Chosen datasets (both from Mahajan et al., 2024, Table 2):
+  - diabetes -> D9  "Diabetes prediction with the KNN algorithm" (Pima, 768 rows)
+  - heart    -> D1  "Heart Disease Dataset (Comprehensive)" (1190 rows, 11 features)
+
+Column names are normalised (lower case, non-alphanumerics -> "_") before matching,
+so "Chest pain type" and "chest_pain_type" are the same thing.
+
+WARNING for heart: only the D1 coding is supported. D3 (Lapp, 1025 rows) uses
+different codes (cp 0-3, slope 0-2) and must NOT be fed to this model.
+"""
+import re
+from pathlib import Path
+
+import pandas as pd
+from django.conf import settings
+
+from .features import DISEASES, feature_names
+
+DATASETS = {
+    "diabetes": {
+        "article_id": "D9",
+        "filename": "D9_pima_diabetes.csv",
+        "target": ["outcome"],
+        "aliases": {
+            "pregnancies": ["pregnancies"],
+            "glucose": ["glucose"],
+            "blood_pressure": ["bloodpressure", "blood_pressure"],
+            "insulin": ["insulin"],
+            "bmi": ["bmi"],
+            "diabetes_pedigree": ["pedigree", "diabetespedigreefunction", "diabetes_pedigree_function", "diabetes_pedigree"],
+            "age": ["age"],
+        },
+        # Pima files without a header row use this order:
+        "headerless_columns": ["pregnancies", "glucose", "bloodpressure", "skinthickness",
+                               "insulin", "bmi", "diabetespedigreefunction", "age", "outcome"],
+        # In Pima a 0 here is physically impossible: it means "not measured".
+        "zero_is_missing": ["glucose", "blood_pressure", "insulin", "bmi"],
+        "download_url": "https://raw.githubusercontent.com/npradaschnor/Pima-Indians-Diabetes-Dataset/master/diabetes.csv",
+        "manual": "Kaggle: 'Diabetes prediction system with KNN algorithm' (Mahgoub), or any copy of the Pima dataset.",
+    },
+    "heart": {
+        "article_id": "D1",
+        "filename": "D1_heart_comprehensive.csv",
+        "target": ["target"],
+        "aliases": {
+            "age": ["age"],
+            "sex": ["sex"],
+            "chest_pain_type": ["chest_pain_type"],
+            "resting_bp": ["resting_bp_s", "resting_bp"],
+            "cholesterol": ["cholesterol"],
+            "fasting_blood_sugar": ["fasting_blood_sugar"],
+            "resting_ecg": ["resting_ecg"],
+            "max_heart_rate": ["max_heart_rate"],
+            "exercise_angina": ["exercise_angina"],
+            "oldpeak": ["oldpeak"],
+            "st_slope": ["st_slope"],
+        },
+        "headerless_columns": None,
+        # D1 stores missing values as 0 (172 zero cholesterol values, 1 zero blood pressure).
+        "zero_is_missing": ["cholesterol", "resting_bp"],
+        "download_url": None,
+        "manual": ("The 918-row Kaggle 'Heart Failure Prediction' file is the same patients after "
+                   "removing duplicates but with text-coded columns: it does not load here. D1 is the IEEE DataPort 'Heart Disease Dataset (Comprehensive)', file "
+                   "heart_statlog_cleveland_hungary_final.csv (free IEEE login), also mirrored on Kaggle."),
+    },
+}
+
+
+def _norm(name):
+    return re.sub(r"[^a-z0-9]+", "_", str(name).strip().lower()).strip("_")
+
+
+def dataset_path(disease):
+    return Path(settings.BASE_DIR) / "data" / DATASETS[disease]["filename"]
+
+
+def _read(path, cfg):
+    raw = pd.read_csv(path, header=None, dtype=str)
+    first = raw.iloc[0].tolist()
+    try:  # a first row made only of numbers means "no header"
+        [float(v) for v in first]
+        has_header = False
+    except ValueError:
+        has_header = True
+    if has_header:
+        df = pd.read_csv(path)
+    else:
+        cols = cfg.get("headerless_columns")
+        if not cols or len(cols) != raw.shape[1]:
+            raise ValueError(f"{path.name} has no header row and its {raw.shape[1]} columns are unknown.")
+        df = pd.read_csv(path, header=None, names=cols)
+    df.columns = [_norm(c) for c in df.columns]
+    return df
+
+
+def load_dataset(disease, path=None, drop_duplicates=True):
+    """Return (X, y, info). X has exactly the app's feature columns, NaN where missing."""
+    if disease not in DATASETS:
+        raise ValueError(f"No dataset configured for {disease!r}. Configured: {list(DATASETS)}")
+    cfg = DATASETS[disease]
+    path = Path(path) if path else dataset_path(disease)
+    if not path.exists():
+        raise FileNotFoundError(
+            f"{path} not found. Put the CSV there (see data/README.md). Source: {cfg['manual']}"
+        )
+    df = _read(path, cfg)
+    n_raw = len(df)
+
+    X = pd.DataFrame(index=df.index)
+    for feat in feature_names(disease):
+        match = next((a for a in cfg["aliases"][feat] if a in df.columns), None)
+        if match is None:
+            raise ValueError(
+                f"Column for {feat!r} not found (looked for {cfg['aliases'][feat]}). "
+                f"Columns in file: {list(df.columns)}. Fix `aliases` in apps/ml_engine/datasets.py."
+            )
+        X[feat] = pd.to_numeric(df[match], errors="coerce")
+
+    target = next((t for t in cfg["target"] if t in df.columns), None)
+    if target is None:
+        raise ValueError(f"Target column not found (looked for {cfg['target']}). Columns: {list(df.columns)}")
+    y = pd.to_numeric(df[target], errors="coerce")
+
+    for col in cfg["zero_is_missing"]:
+        X.loc[X[col] == 0, col] = float("nan")
+
+    keep = y.notna()
+    X, y = X[keep], y[keep].astype(int)
+
+    n_dup = 0
+    if drop_duplicates:
+        joined = X.copy()
+        joined["__y"] = y
+        dup = joined.duplicated(keep="first")
+        n_dup = int(dup.sum())
+        X, y = X[~dup], y[~dup]
+
+    info = {
+        "article_id": cfg["article_id"], "file": path.name, "rows_raw": n_raw, "rows_used": len(X),
+        "duplicates_dropped": n_dup, "missing_per_column": {c: int(X[c].isna().sum()) for c in X if X[c].isna().any()},
+        "positive_rate": round(float(y.mean()), 3),
+    }
+    return X.reset_index(drop=True), y.reset_index(drop=True), info
