@@ -66,3 +66,12 @@ class ShapleyTests(TestCase):
             explanation = explain_shapley('diabetes', values)
         difference = _heuristic_proba('diabetes', values) - _heuristic_proba('diabetes', defaults('diabetes'))
         self.assertAlmostEqual(sum(explanation.values()), difference, places=5)
+
+class ReadmissionResearchAccessTests(TestCase):
+    def test_page_is_limited_to_doctors(self):
+        patient = User.objects.create_user('p2', password='pw')
+        self.client.force_login(patient)
+        self.assertEqual(self.client.get(reverse('obj09_followup:readmission_research')).status_code, 404)
+        doctor = User.objects.create_user('d2', password='pw', role='doctor')
+        self.client.force_login(doctor)
+        self.assertEqual(self.client.get(reverse('obj09_followup:readmission_research')).status_code, 200)

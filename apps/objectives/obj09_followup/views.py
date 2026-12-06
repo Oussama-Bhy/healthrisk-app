@@ -117,3 +117,14 @@ def complete_reminder(request, pk, reminder_id):
 
 
 
+
+@login_required
+def readmission_research(request):
+    """Show evaluation only: this preliminary model is not used for patient predictions."""
+    if not request.user.is_doctor:
+        raise Http404
+    from django.conf import settings
+    import joblib
+    path = settings.ML_ARTIFACTS_DIR / 'diabetes_readmission.joblib'
+    artifact = joblib.load(path) if path.exists() else None
+    return render(request, 'obj09_followup/readmission_research.html', {'artifact': artifact})

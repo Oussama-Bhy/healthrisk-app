@@ -4,6 +4,7 @@ import unicodedata
 from django.http import JsonResponse
 from django.views.decorators.http import require_POST
 from django.urls import reverse
+from .medical_search import search_medlineplus
 
 TOPICS = [
  ('suivi consultation médecin score facteurs conseils historique risque', 'Le suivi personnalisé rassemble les consultations, les facteurs du score, les conseils validés et les rappels. Un médecin associé au patient peut ajouter une consultation.', 'obj09_followup:index'),
@@ -35,6 +36,12 @@ def answer(message):
         score = len(words & terms)
         if score and (best is None or score > best[0]):
             best = (score, response, destination)
+    # Site-navigation questions stay local; health questions use source-linked topic retrieval.
+    navigation = ('rappel', 'historique', 'consultation', 'compte', 'connecter', 'objectif', 'tableau', 'simulation', 'questionnaire', 'site', 'données', 'confidentialité')
+    if not any(term in text for term in navigation):
+        medical = search_medlineplus(message)
+        if medical:
+            return medical
     if not best:
         return {'answer': 'Je ne trouve pas de réponse fiable à cette question. Essayez de demander comment utiliser le suivi, les rappels ou le questionnaire, ou contactez un professionnel de santé.', 'url': ''}
     _, response, destination = best
@@ -47,3 +54,4 @@ def chat(request):
     if not message or len(message) > 1000:
         return JsonResponse({'error': 'Saisissez une question de 1 à 1000 caractères.'}, status=400)
     return JsonResponse(answer(message))
+
