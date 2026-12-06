@@ -5,6 +5,7 @@ from django.http import JsonResponse
 from django.views.decorators.http import require_POST
 from django.urls import reverse
 from .medical_search import search_medlineplus
+from .french_health import french_health
 
 TOPICS = [
  ('suivi consultation médecin score facteurs conseils historique risque', 'Le suivi personnalisé rassemble les consultations, les facteurs du score, les conseils validés et les rappels. Un médecin associé au patient peut ajouter une consultation.', 'obj09_followup:index'),
@@ -24,12 +25,17 @@ def normalize(text):
     text = ''.join(c for c in unicodedata.normalize('NFKD', text.lower()) if not unicodedata.combining(c))
     return re.findall(r'[a-z0-9]+', text)
 
-def answer(message):
-    words = set(normalize(message))
+def answer(message, language='fr'):
     text = ' '.join(normalize(message))
+    if language == 'en':
+        translations = {'reminders': 'rappel', 'reminder': 'rappel', 'history': 'historique', 'account': 'compte', 'login': 'connexion', 'sign in': 'connexion', 'dashboard': 'tableau', 'self assessment': 'questionnaire', 'follow up': 'suivi', 'website': 'site'}
+        for english, french in translations.items():
+            text = text.replace(english, french)
+    words = set(text.split())
     urgent = ('douleur thoracique', 'douleur poitrine', 'difficulte respirer', 'difficultes respiratoires', 'perte connaissance', 'chest pain', 'shortness of breath')
     if any(term in text for term in urgent):
-        return {'answer': 'Ces symptômes peuvent nécessiter une aide urgente. Contactez immédiatement les services d’urgence locaux ou un professionnel de santé ; ne vous fiez pas au chatbot.', 'url': ''}
+        message = ('These symptoms may require urgent help. Contact local emergency services or a healthcare professional immediately; do not rely on the chatbot.' if language == 'en' else 'Ces symptômes peuvent nécessiter une aide urgente. Contactez immédiatement les services d’urgence locaux ou un professionnel de santé ; ne vous fiez pas au chatbot.')
+        return {'answer': message, 'url': ''}
     best = None
     for keywords, response, destination in TOPICS:
         terms = set(normalize(keywords))
@@ -39,12 +45,15 @@ def answer(message):
     # Site-navigation questions stay local; health questions use source-linked topic retrieval.
     navigation = ('rappel', 'historique', 'consultation', 'compte', 'connecter', 'objectif', 'tableau', 'simulation', 'questionnaire', 'site', 'données', 'confidentialité')
     if not any(term in text for term in navigation):
-        medical = search_medlineplus(message)
+        medical = search_medlineplus(message) if language == 'en' else french_health(text, message)
         if medical:
             return medical
     if not best:
-        return {'answer': 'Je ne trouve pas de réponse fiable à cette question. Essayez de demander comment utiliser le suivi, les rappels ou le questionnaire, ou contactez un professionnel de santé.', 'url': ''}
+        return {'answer': ('I cannot find a reliable answer. Try a question about the site, or contact a health professional.' if language == 'en' else 'Je ne trouve pas de réponse fiable à cette question. Essayez de demander comment utiliser le suivi, les rappels ou le questionnaire, ou contactez un professionnel de santé.'), 'url': ''}
     _, response, destination = best
+    if language == 'en':
+        english = {'obj09_followup:index': 'Personalized follow-up contains consultations, reviewed advice and reminders.', 'obj03_self_assessment:index': 'The self-assessment asks about diabetes symptoms. It is not a diagnosis.', 'history': 'Your history shows the consultations saved to your account.', 'objectives_index': 'The objectives catalog describes the project modules.', 'login': 'Sign in or create an account to access your dashboard.', 'dashboard': 'The dashboard links to the features available for your account.', 'who': 'Diabetes needs individualized follow-up. Discuss your situation with a health professional.', 'who_heart': 'A health professional can interpret cardiovascular risk factors in context.', None: 'The assistant does not read your medical record. Avoid entering sensitive health information.'}
+        response = english.get(destination, 'Explore this section of the site for more information.')
     links = {'who': 'https://www.who.int/fr/news-room/fact-sheets/detail/diabetes', 'who_heart': 'https://www.who.int/fr/news-room/fact-sheets/detail/cardiovascular-diseases-(cvds)'}
     return {'answer': response, 'url': links.get(destination, '') if destination in links or destination is None else reverse(destination)}
 
@@ -53,5 +62,11 @@ def chat(request):
     message = request.POST.get('message', '').strip()
     if not message or len(message) > 1000:
         return JsonResponse({'error': 'Saisissez une question de 1 à 1000 caractères.'}, status=400)
-    return JsonResponse(answer(message))
+    language = request.POST.get('language', 'fr')
+    if language not in ('fr', 'en'):
+        language = 'fr'
+    return JsonResponse(answer(message, language))
+
+
+
 

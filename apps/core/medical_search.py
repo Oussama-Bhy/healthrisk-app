@@ -33,4 +33,5 @@ def search_medlineplus(message):
     if scores[best] < .18:
         return None
     topic = topics[best]
-    return {'answer': 'MedlinePlus.gov (information en anglais) — ' + topic['title'] + ' : ' + topic['description'] + ' Discutez de votre situation avec un professionnel de santé.', 'url': topic['url']}
+    return {'answer': 'MedlinePlus.gov — ' + topic['title'] + ': ' + topic['description'] + ' Discuss your situation with a health professional.', 'url': topic['url']}
+
