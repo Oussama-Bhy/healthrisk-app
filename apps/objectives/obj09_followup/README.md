@@ -4,8 +4,9 @@ Score de stacking à chaque consultation, explication SHAP, conseils ciblés et 
 
 - **Users:** Patients chroniques et médecins
 - **Datasets:** D9 (diabète, Pima) + D1 (cœur, comprehensive), voir `data/README.md`
-- **Owner:** _write your name here_
+- **Owner:** ChelbiSouha
 - **Branch:** `feature/obj09-followup`
+- **Additional work:** Website-wide chatbot (shared feature; coordinate with the team)
 
 ## What you can use
 - `apps.ml_engine.predictor.predict_risk(disease, values)` for a risk score, level and explanation
@@ -16,3 +17,4 @@ Score de stacking à chaque consultation, explication SHAP, conseils ciblés et 
 ## Rules
 Only edit files inside this folder (plus a template folder named `templates/obj09_followup/` if needed).
 If you must change shared code (ml_engine, patients, core), open a pull request and tell the team.
+
