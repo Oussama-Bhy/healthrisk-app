@@ -76,3 +76,12 @@ code { background: var(--surface); border: 1px solid var(--line); padding: 0 .3r
 .assistant-widget summary {cursor:pointer;padding:.7rem 1rem;background:var(--brand);color:white;border-radius:7px}
 .assistant-panel {padding:1rem;max-height:70vh;overflow:auto}
 .assistant-panel p {font-size:.9rem}.assistant-panel label {display:block}.assistant-panel textarea {display:block;width:100%;min-height:4rem;margin:.4rem 0;font:inherit}.assistant-panel #assistant-result {margin:.5rem 0}
+.assistant-widget {width:min(25rem,calc(100vw - 2rem))}
+.assistant-panel {max-height:min(75vh, 43rem);display:flex;flex-direction:column;overflow:hidden;gap:.65rem}
+.assistant-panel > p {margin:0;color:var(--muted);font-size:.82rem;line-height:1.4}
+.assistant-panel #assistant-result {min-height:6rem;max-height:35vh;overflow-y:auto;display:flex;flex-direction:column;gap:.65rem;padding:.4rem;margin:0}
+.assistant-message {max-width:90%;padding:.65rem .8rem;border-radius:12px;background:var(--paper);overflow-wrap:anywhere}
+.assistant-message--user {align-self:flex-end;background:var(--brand);color:#fff}
+.assistant-message--assistant {align-self:flex-start;border:1px solid var(--line)}
+.assistant-message strong {font-size:.72rem;opacity:.8}.assistant-message p {margin:.2rem 0 0;white-space:pre-wrap}
+.assistant-panel textarea {min-height:3.4rem;resize:vertical}.assistant-panel button:disabled {opacity:.6;cursor:wait}
