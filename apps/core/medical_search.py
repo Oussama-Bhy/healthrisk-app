@@ -30,8 +30,15 @@ def search_medlineplus(message):
     topics, vectorizer, matrix = _index()
     scores = cosine_similarity(vectorizer.transform([query]), matrix).ravel()
     best = int(scores.argmax())
-    if scores[best] < .18:
+    # A generic diabetes query should cite the general topic, not a subtopic
+    # such as pregnancy, unless the user asked about that subtopic.
+    import re
+    words = set(re.findall(r'[a-z0-9]+', query))
+    qualifiers = {'pregnancy', 'pregnant', 'grossesse', 'kidney', 'rein', 'type', 'children', 'enfant', 'prevent', 'prevention', 'insipidus', 'medicine', 'medicament', 'complication'}
+    if 'diabetes' in words and not (words & qualifiers):
+        best = next((i for i, topic in enumerate(topics) if topic['title'].lower() == 'diabetes'), best)
+    if scores[best] < .18 and not ('diabetes' in words and topics[best]['title'].lower() == 'diabetes'):
         return None
     topic = topics[best]
-    return {'answer': 'MedlinePlus.gov — ' + topic['title'] + ': ' + topic['description'] + ' Discuss your situation with a health professional.', 'url': topic['url']}
+    return {'answer': 'MedlinePlus.gov — ' + topic['title'] + ': ' + topic['description'] + ' Discuss your situation with a health professional.', 'url': topic['url'], 'reference': 'MedlinePlus.gov — ' + topic['title'] + ': ' + (topic.get('summary') or topic['description'])}
 

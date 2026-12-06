@@ -27,3 +27,11 @@ The assistant appears on every page and answers from a limited, curated set of F
 The chatbot searches a local index of MedlinePlus.gov English health-topic titles, synonyms and descriptions (downloaded 2026-12-05) and links to the original topic. It also retains the project navigation knowledge and curated links to WHO sources. Search is lexical, not a generative language model; language and coverage are limited. The MedlinePlus source archive and attribution appear in `apps/core/medlineplus_topics.json`. No clinical evaluation has been performed.
 
 A separate research-only diabetes readmission evaluation is available to doctors from the follow-up index. Its held-out recall and precision are low; no patient prediction is exposed. Framingham is not included because the teaching data requires an authenticated BioLINCC request; see https://biolincc.nhlbi.nih.gov/teaching/.
+
+## Local bilingual deep-learning assistant
+
+The assistant uses Ollama with `qwen2.5:3b`, a general-purpose multilingual neural language model, grounded with MedlinePlus topic metadata, abbreviated health-topic summaries, and the site's navigation information. It is not a medically fine-tuned or clinically validated model. It detects French or English from the message and uses up to six recent messages held only in the current browser page; the app does not save the chat. Answers can still be wrong or cite an irrelevant source and must be evaluated by clinicians before use in care.
+
+Install Ollama, start it, and run `ollama pull qwen2.5:3b`. Start the Django server as usual. Ollama runs at `127.0.0.1:11434`; `ASSISTANT_OLLAMA_MODEL` can select a different locally installed model. The model itself is not included in Git. Qwen2.5 3B has a Qwen research licence; review its terms at https://ollama.com/library/qwen2.5:3b before distribution. If the local model is unavailable the assistant explicitly labels its limited rule-based fallback. Emergency phrase detection is limited and must not be relied on for triage. The retrieval corpus is in English and French coverage is imperfect.
+
+Manual smoke test: a French diabetes answer mistranslated insulin as a metabolism instead of a hormone. This shows that grounding and source links do not guarantee correct medical wording. Further medical evaluation and improvement are required.

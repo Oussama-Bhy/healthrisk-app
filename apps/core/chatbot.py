@@ -1,4 +1,5 @@
 """Small, source-grounded site assistant. No patient data is queried or sent elsewhere."""
+import json
 import re
 import unicodedata
 from django.http import JsonResponse
@@ -6,6 +7,7 @@ from django.views.decorators.http import require_POST
 from django.urls import reverse
 from .medical_search import search_medlineplus
 from .french_health import french_health
+from .local_assistant import generate_answer, retrieve_reference
 
 TOPICS = [
  ('suivi consultation médecin score facteurs conseils historique risque', 'Le suivi personnalisé rassemble les consultations, les facteurs du score, les conseils validés et les rappels. Un médecin associé au patient peut ajouter une consultation.', 'obj09_followup:index'),
@@ -57,16 +59,57 @@ def answer(message, language='fr'):
     links = {'who': 'https://www.who.int/fr/news-room/fact-sheets/detail/diabetes', 'who_heart': 'https://www.who.int/fr/news-room/fact-sheets/detail/cardiovascular-diseases-(cvds)'}
     return {'answer': response, 'url': links.get(destination, '') if destination in links or destination is None else reverse(destination)}
 
+def detect_language(message, history):
+    text = set(normalize(message))
+    english = {'what', 'how', 'why', 'the', 'is', 'are', 'can', 'does', 'and', 'please', 'hello', 'blood', 'heart', 'diabetes', 'chest', 'pain', 'shortness'}
+    french = {'quel', 'quelle', 'comment', 'pourquoi', 'est', 'les', 'des', 'une', 'bonjour', 'merci', 'diabete', 'glycemie', 'sante', 'coeur', 'symptomes'}
+    en, fr = len(text & english), len(text & french)
+    if en != fr:
+        return 'en' if en > fr else 'fr'
+    previous = next((m['content'] for m in reversed(history) if m['role'] == 'user'), '')
+    if previous and previous != message:
+        return detect_language(previous, [])
+    return 'fr'
+
 @require_POST
 def chat(request):
     message = request.POST.get('message', '').strip()
     if not message or len(message) > 1000:
         return JsonResponse({'error': 'Saisissez une question de 1 à 1000 caractères.'}, status=400)
-    language = request.POST.get('language', 'fr')
-    if language not in ('fr', 'en'):
-        language = 'fr'
-    return JsonResponse(answer(message, language))
-
-
-
-
+    try:
+        history = json.loads(request.POST.get('history', '[]'))
+        if not isinstance(history, list) or len(history) > 6:
+            raise ValueError
+        if any(not isinstance(item, dict) or item.get('role') not in ('user', 'assistant') or not isinstance(item.get('content'), str) or len(item['content']) > 3000 for item in history):
+            raise ValueError
+        history = [{'role': item['role'], 'content': item['content']} for item in history]
+    except (ValueError, TypeError, json.JSONDecodeError):
+        return JsonResponse({'error': 'Historique invalide.'}, status=400)
+    language = detect_language(message, history)
+    # Emergency routing always takes precedence over generated responses.
+    normalized = ' '.join(normalize(message))
+    urgent = ('douleur thoracique', 'douleur poitrine', 'difficulte respirer', 'difficultes respiratoires', 'perte connaissance', 'chest pain', 'shortness of breath')
+    if any(term in normalized for term in urgent):
+        return JsonResponse(answer(message, language))
+    if normalized in ('bonjour', 'salut', 'bonsoir', 'hello', 'hi', 'hey'):
+        greeting = ('Hello! Ask me about health information or how to use the site.' if language == 'en' else 'Bonjour ! Posez-moi une question sur la santé ou sur le fonctionnement du site.')
+        return JsonResponse({'answer': greeting, 'url': '', 'language': language, 'mode': 'greeting'})
+    fallback = answer(message, language)
+    site_terms = ('site', 'website', 'rappel', 'reminder', 'account', 'compte', 'dashboard', 'tableau', 'history', 'historique', 'follow', 'suivi', 'questionnaire', 'objectifs', 'objectives')
+    is_site_question = any(term in normalized for term in site_terms)
+    reference = None if is_site_question else retrieve_reference(message, history)
+    if reference:
+        context, url = reference.get('reference', reference['answer']), reference['url']
+    else:
+        context, url = fallback['answer'], fallback.get('url', '')
+        if not is_site_question:
+            fallback['mode'] = 'fallback'
+            fallback['language'] = language
+            return JsonResponse(fallback)
+    generated = generate_answer(message, history, context)
+    if generated:
+        return JsonResponse({'answer': generated, 'url': url, 'mode': 'local_model', 'language': language})
+    fallback['mode'] = 'fallback'
+    fallback['language'] = language
+    fallback['answer'] = (('Local AI is unavailable; showing a limited source-based answer. ' if language == 'en' else 'IA locale indisponible ; réponse limitée issue des sources. ') + fallback['answer'])
+    return JsonResponse(fallback)
