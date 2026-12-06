@@ -1,0 +1,203 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Tableau de bord - Alertes patients{% endblock %}
+{% block content %}
+<style>
+  .obj04-container { max-width: 1000px; margin: 0 auto; padding: 20px; }
+  .obj04-header { margin-bottom: 30px; }
+  .obj04-header h1 { font-size: 28px; color: #2c3e50; margin-bottom: 10px; }
+  
+  .obj04-filters { 
+    display: flex;
+    gap: 10px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+  .obj04-filter-btn {
+    padding: 8px 16px;
+    border: 1px solid #bdc3c7;
+    background: white;
+    border-radius: 20px;
+    cursor: pointer;
+    text-decoration: none;
+    font-size: 13px;
+    color: #34495e;
+  }
+  .obj04-filter-btn.active {
+    background: #3498db;
+    color: white;
+    border-color: #3498db;
+  }
+  .obj04-filter-btn:hover { background: #ecf0f1; }
+  .obj04-filter-btn.active:hover { background: #2980b9; }
+  
+  .obj04-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 15px;
+    margin-bottom: 25px;
+  }
+  .obj04-stat-card {
+    background: white;
+    padding: 20px;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    text-align: center;
+  }
+  .obj04-stat-card.urgent { border-top: 3px solid #e74c3c; }
+  .obj04-stat-number { 
+    font-size: 32px;
+    font-weight: bold;
+    color: #3498db;
+  }
+  .obj04-stat-card.urgent .obj04-stat-number { color: #e74c3c; }
+  .obj04-stat-label { 
+    font-size: 13px;
+    color: #7f8c8d;
+    margin-top: 8px;
+  }
+  
+  .obj04-section { 
+    background: white;
+    border-radius: 8px;
+    padding: 20px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+  }
+  .obj04-section h2 { font-size: 18px; color: #2c3e50; margin-bottom: 15px; border-bottom: 2px solid #ecf0f1; padding-bottom: 10px; }
+  
+  .obj04-alert-card {
+    padding: 15px;
+    border-radius: 5px;
+    border-left: 4px solid;
+    margin-bottom: 10px;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .obj04-alert-card:hover { background: #f8f9fa; }
+  .obj04-alert-card.new { border-color: #e74c3c; }
+  .obj04-alert-card.new .alert-status { 
+    background: #e74c3c;
+    color: white;
+  }
+  
+  .obj04-alert-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+  .obj04-alert-patient {
+    font-weight: bold;
+    color: #2c3e50;
+  }
+  .alert-status {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 3px;
+    font-size: 11px;
+    font-weight: bold;
+    background: #95a5a6;
+    color: white;
+  }
+  
+  .obj04-alert-risk {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 10px;
+    font-size: 13px;
+    margin-top: 8px;
+  }
+  .obj04-risk-prev { color: #95a5a6; }
+  .obj04-risk-arrow { text-align: center; color: #e74c3c; font-weight: bold; }
+  .obj04-risk-current { color: #e74c3c; font-weight: bold; }
+  
+  .obj04-alert-actions {
+    margin-top: 10px;
+    text-align: right;
+  }
+  .obj04-alert-actions a {
+    display: inline-block;
+    padding: 6px 12px;
+    background: #3498db;
+    color: white;
+    text-decoration: none;
+    border-radius: 3px;
+    font-size: 12px;
+  }
+  .obj04-alert-actions a:hover { background: #2980b9; }
+  
+  .obj04-empty {
+    text-align: center;
+    padding: 40px 20px;
+    color: #95a5a6;
+  }
+</style>
+
+<div class="obj04-container">
+  <div class="obj04-header">
+    <h1>Tableau de bord - Suivi patients</h1>
+    <p>Alertes de risque pour vos patients diabétiques</p>
+  </div>
+
+  <div class="obj04-stats">
+    <div class="obj04-stat-card">
+      <div class="obj04-stat-number">{{ patients|length }}</div>
+      <div class="obj04-stat-label">Patients en suivi</div>
+    </div>
+    <div class="obj04-stat-card urgent">
+      <div class="obj04-stat-number">{{ new_alerts }}</div>
+      <div class="obj04-stat-label">Alertes nouvelles</div>
+    </div>
+    <div class="obj04-stat-card">
+      <div class="obj04-stat-number">{{ total_alerts }}</div>
+      <div class="obj04-stat-label">Alertes totales</div>
+    </div>
+  </div>
+
+  <div class="obj04-filters">
+    <a href="{% url 'obj04_remote_monitoring:doctor_dashboard' %}" class="obj04-filter-btn {% if current_status == 'all' %}active{% endif %}">Toutes</a>
+    <a href="?status=new" class="obj04-filter-btn {% if current_status == 'new' %}active{% endif %}">Nouvelles</a>
+    <a href="?status=acknowledged" class="obj04-filter-btn {% if current_status == 'acknowledged' %}active{% endif %}">Accusées</a>
+    <a href="?status=addressed" class="obj04-filter-btn {% if current_status == 'addressed' %}active{% endif %}">Traitées</a>
+  </div>
+
+  <div class="obj04-section">
+    {% if alerts %}
+      <h2>Alertes de risque</h2>
+      {% for alert in alerts %}
+      <div class="obj04-alert-card {% if alert.status == 'new' %}new{% endif %}">
+        <div class="obj04-alert-header">
+          <span class="obj04-alert-patient">{{ alert.patient.user.get_full_name|default:alert.patient.user.username }}</span>
+          <span class="alert-status">{{ alert.get_status_display }}</span>
+        </div>
+        
+        <div class="obj04-alert-risk">
+          <div class="obj04-risk-prev">
+            <small>Avant</small><br>{{ alert.previous_risk|floatformat:1 }}%
+          </div>
+          <div class="obj04-risk-arrow">
+            <small>Passage</small><br>+{{ alert.risk_increase|floatformat:1 }}%
+          </div>
+          <div class="obj04-risk-current">
+            <small>Après</small><br>{{ alert.current_risk|floatformat:1 }}%
+          </div>
+        </div>
+        
+        <div style="font-size: 12px; color: #95a5a6; margin-top: 8px;">
+          Mesuré le {{ alert.measurement.date_measured|date:"d/m/Y à H:i" }}
+        </div>
+        
+        <div class="obj04-alert-actions">
+          <a href="{% url 'obj04_remote_monitoring:alert_detail' alert.id %}">Voir détails</a>
+        </div>
+      </div>
+      {% endfor %}
+    {% else %}
+      <div class="obj04-empty">
+        <p>Aucune alerte pour le moment.</p>
+        <p>Tous vos patients vont bien!</p>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

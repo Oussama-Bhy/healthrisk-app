@@ -1,18 +1,69 @@
-# Objective 4: Suivi à distance des patients diabétiques
+# Objectif 4 : Suivi à distance des patients diabétiques
 
-Analyse des mesures régulières du patient et alerte du médecin quand le risque augmente.
+Plateforme de télésurveillance pour le suivi régulier des patients diabétiques avec génération d'alertes automatiques.
 
-- **Users:** Patients diabétiques et médecins
-- **Datasets:** D11, D12, D13
-- **Owner:** _write your name here_
-- **Branch:** `feature/obj04-remote-monitoring`
+## Fonctionnalités
 
-## What you can use
-- `apps.ml_engine.predictor.predict_risk(disease, values)` for a risk score, level and explanation
-- `apps.ml_engine.predictor.what_if(...)` for "what if" simulations
-- `apps.patients.models.Patient` / `Consultation` for stored history
-- `templates/base.html` for the shared layout
+### Espace Patient
+- **Tableau de bord** : Vue d'ensemble avec dernières mesures et alertes récentes
+- **Ajouter une mesure** : Saisie de glycémie, tension, IMC, cholestérol et notes
+- **Historique complet** : Toutes les mesures avec comparaisons entre chacune et la précédente
+- **Messages** : Lecture des messages du médecin
 
-## Rules
-Only edit files inside this folder (plus a template folder named `templates/obj04_remote_monitoring/` if needed).
-If you must change shared code (ml_engine, patients, core), open a pull request and tell the team.
+### Espace Médecin
+- **Tableau de bord** : Alertes des patients suivis avec statistiques
+- **Filtrage** : Par statut (nouvelles, accusées, traitées)
+- **Détails alerte** : Comparaison des risques et mesures qui ont déclenché l'alerte
+- **Envoyer message** : Communication personnalisée avec le patient
+- **Marquer comme traité** : Clôture de l'alerte
+
+## Logique des alertes
+
+Une alerte est créée quand :
+1. Patient rentre une nouvelle mesure
+2. App calcule le risque ML avec le modèle IA
+3. App compare avec la mesure juste avant
+4. Si risque augmente de plus de 10% → Alerte générée
+
+L'alerte affiche : "Risque passe de X% à Y% (+Z%)"
+
+## Modèles
+
+### DiabeticMeasurement
+- glucose, blood_pressure, bmi, cholesterol
+- date_measured (avec heure pour permettre plusieurs mesures par jour)
+- risk (risque ML calculé)
+- notes
+
+### RiskAlert
+- previous_risk, current_risk, risk_increase
+- status (new, acknowledged, addressed)
+- measurement (FK)
+- Timestamps pour tracking
+
+### DoctorMessage
+- message (du médecin au patient)
+- is_read, read_at
+- Lié à une alerte optionnellement
+
+## URLs
+
+```
+/objectives/remote-monitoring/
+├── patient/dashboard/
+├── patient/add-measurement/
+├── patient/history/
+├── patient/messages/
+├── doctor/dashboard/
+├── doctor/alert/<id>/
+├── doctor/alert/<id>/mark-addressed/
+└── doctor/alert/<id>/send-message/
+```
+
+## Tests
+
+5 tests de smoke couvrent les principaux flux :
+- Accès authentifié
+- Tableau de bord patient et doctor
+- Création de mesure
+- Affichage alerte

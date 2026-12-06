@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Messages de mon médecin{% endblock %}
+{% block content %}
+<style>
+  .obj04-container { max-width: 900px; margin: 0 auto; padding: 20px; }
+  .obj04-header { margin-bottom: 30px; display: flex; justify-content: space-between; align-items: center; }
+  .obj04-header h1 { font-size: 28px; color: #2c3e50; margin: 0; }
+  .obj04-header a { 
+    display: inline-block;
+    padding: 10px 15px;
+    background: #3498db;
+    color: white;
+    text-decoration: none;
+    border-radius: 5px;
+  }
+  .obj04-header a:hover { background: #2980b9; }
+  
+  .obj04-section { 
+    background: white;
+    border-radius: 8px;
+    padding: 20px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+  }
+  
+  .obj04-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 15px;
+    margin-bottom: 20px;
+  }
+  .obj04-stat-card {
+    background: #ecf0f1;
+    padding: 15px;
+    border-radius: 5px;
+    text-align: center;
+  }
+  .obj04-stat-number { 
+    font-size: 24px;
+    font-weight: bold;
+    color: #3498db;
+  }
+  .obj04-stat-label { 
+    font-size: 12px;
+    color: #7f8c8d;
+    margin-top: 5px;
+  }
+  
+  .obj04-messages-list {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+  }
+  
+  .obj04-message-item {
+    background: #f8f9fa;
+    border-left: 4px solid #3498db;
+    padding: 15px;
+    border-radius: 5px;
+  }
+  
+  .obj04-message-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  
+  .obj04-message-doctor {
+    font-weight: bold;
+    color: #2c3e50;
+  }
+  
+  .obj04-message-date {
+    font-size: 12px;
+    color: #95a5a6;
+  }
+  
+  .obj04-message-content {
+    color: #34495e;
+    line-height: 1.6;
+    padding: 10px 0;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+  }
+  
+  .obj04-empty {
+    text-align: center;
+    padding: 40px 20px;
+    color: #95a5a6;
+  }
+</style>
+
+<div class="obj04-container">
+  <div class="obj04-header">
+    <div>
+      <h1>Messages de mon médecin</h1>
+      <p style="color: #666; margin: 5px 0 0 0;">Consultez les messages envoyés par votre médecin</p>
+    </div>
+    <a href="{% url 'obj04_remote_monitoring:patient_dashboard' %}">Retour</a>
+  </div>
+
+  <div class="obj04-section">
+    {% if messages %}
+      <div class="obj04-stats">
+        <div class="obj04-stat-card">
+          <div class="obj04-stat-number">{{ total }}</div>
+          <div class="obj04-stat-label">Messages reçus</div>
+        </div>
+      </div>
+
+      <div class="obj04-messages-list">
+        {% for message in messages %}
+        <div class="obj04-message-item">
+          <div class="obj04-message-header">
+            <span class="obj04-message-doctor">{{ message.doctor.get_full_name|default:message.doctor.username }}</span>
+            <span class="obj04-message-date">{{ message.created_at|date:"d/m/Y à H:i" }}</span>
+          </div>
+          
+          <div class="obj04-message-content">
+{{ message.message }}
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="obj04-empty">
+        <p>Aucun message pour le moment.</p>
+        <p>Votre médecin vous enverra des messages lors des alertes.</p>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
