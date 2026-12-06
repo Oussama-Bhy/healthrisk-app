@@ -15,4 +15,5 @@ urlpatterns = [
     path("prevention/", include("apps.objectives.obj07_prevention.urls")),
     path("insurance/", include("apps.objectives.obj08_insurance.urls")),
     path("followup/", include("apps.objectives.obj09_followup.urls")),
+    path("no-show/", include("apps.objectives.obj10_no_show.urls")),
 ]

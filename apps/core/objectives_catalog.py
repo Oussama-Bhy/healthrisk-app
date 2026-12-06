@@ -1,4 +1,4 @@
-"""Single source of truth for the 9 objectives of the PDF.
+"""Single source of truth for the objectives (the 9 of the PDF plus objective 10).
 
 `slug` is the URL segment, `app` the Django app that owns the code.
 Each teammate edits ONLY their own objective app.
@@ -41,4 +41,8 @@ OBJECTIVES = [
      "title": "Suivi personnalisé du risque",
      "summary": "Score de stacking à chaque consultation, explication SHAP, conseils ciblés et simulation « et si… ? ».",
      "users": "Patients chroniques et médecins", "datasets": "D9 (diabète) + D1 (cœur)"},
+    {"n": 10, "slug": "no-show", "app": "obj10_no_show", "recommended": False,
+     "title": "Prédiction des rendez-vous manqués",
+     "summary": "Estime à la prise de rendez-vous le risque d'absence pour envoyer un rappel en priorité. Jamais pour refuser un patient.",
+     "users": "Secrétariat et gestionnaires de clinique", "datasets": "Kaggle Medical Appointment No Shows (hors article)"},
 ]
