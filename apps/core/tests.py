@@ -9,3 +9,12 @@ class CoreTests(TestCase):
 
     def test_dashboard_requires_login(self):
         self.assertEqual(self.client.get(reverse("dashboard")).status_code, 302)
+
+class PatientAccessTests(TestCase):
+    def test_other_patient_cannot_view_patient_detail(self):
+        from apps.accounts.models import User
+        first = User.objects.create_user('first', password='pw')
+        second = User.objects.create_user('second', password='pw')
+        self.client.force_login(second)
+        response = self.client.get(reverse('patient_detail', args=[first.patient_profile.pk]))
+        self.assertEqual(response.status_code, 404)

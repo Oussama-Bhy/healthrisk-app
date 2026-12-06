@@ -1,0 +1,1 @@
+{% extends 'base.html' %}{% block content %}<h1>Ajouter un rappel</h1><form class="stack" method="post" action="{% url 'obj09_followup:add_reminder' patient.pk %}">{% csrf_token %}{{ form.as_p }}<button>Ajouter</button></form>{% endblock %}

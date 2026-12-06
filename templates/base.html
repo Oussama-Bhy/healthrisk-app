@@ -29,5 +29,8 @@
   {% if messages %}<div class="messages">{% for m in messages %}<p class="{{ m.tags }}">{{ m }}</p>{% endfor %}</div>{% endif %}
   {% block content %}{% endblock %}
 </main>
+<details class="assistant-widget"><summary>Assistant du site</summary><div class="assistant-panel"><p>Je peux vous aider à naviguer et expliquer les fonctionnalités. Ne partagez pas de données personnelles. Je ne pose pas de diagnostic.</p><div id="assistant-result" role="status" aria-live="polite"></div><form id="assistant-form" action="{% url 'site_assistant' %}" method="post">{% csrf_token %}<label for="assistant-question">Votre question</label><textarea id="assistant-question" name="message" maxlength="1000" required></textarea><button>Envoyer</button></form></div></details>
+<script src="{% static 'js/assistant.js' %}" defer></script>
 </body>
 </html>
+

@@ -72,3 +72,7 @@ th, td { text-align: left; padding: .45rem .5rem; border-bottom: 1px solid var(-
 .todo li { margin: .3rem 0; }
 code { background: var(--surface); border: 1px solid var(--line); padding: 0 .3rem; border-radius: 3px; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+.assistant-widget {position:fixed;right:1rem;bottom:1rem;z-index:10;max-width:min(24rem,calc(100vw - 2rem));background:var(--surface);border:1px solid var(--line);border-radius:8px;box-shadow:0 4px 18px #0003}
+.assistant-widget summary {cursor:pointer;padding:.7rem 1rem;background:var(--brand);color:white;border-radius:7px}
+.assistant-panel {padding:1rem;max-height:70vh;overflow:auto}
+.assistant-panel p {font-size:.9rem}.assistant-panel label {display:block}.assistant-panel textarea {display:block;width:100%;min-height:4rem;margin:.4rem 0;font:inherit}.assistant-panel #assistant-result {margin:.5rem 0}

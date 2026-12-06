@@ -1,0 +1,3 @@
+{% extends 'base.html' %}{% block title %}Suivi personnalisé{% endblock %}{% block content %}
+<h1>Suivi personnalisé</h1><p class="lead">Consultez les scores, les conseils validés et les rappels. Le score est une aide à la décision, pas un diagnostic.</p>
+{% for patient in patients %}<div class="card"><a href="{% url 'obj09_followup:patient' patient.pk %}">{{ patient }}</a></div>{% empty %}<p>Aucun patient associé à votre compte. Le médecin doit être associé au patient dans l'administration.</p>{% endfor %}{% endblock %}

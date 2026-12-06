@@ -1,0 +1,1 @@
+{% extends 'base.html' %}{% block content %}<h1>Consultation : {{ disease_label }}</h1><p>Patient : {{ patient }}. Tous les champs sont requis ; ne remplacez pas une mesure inconnue par une estimation.</p><form class="stack" method="post">{% csrf_token %}{{ form.as_p }}<button>Calculer et enregistrer</button></form>{% endblock %}
