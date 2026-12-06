@@ -5,7 +5,7 @@
 <link rel="stylesheet" href="{% static 'obj03/self_assessment.css' %}">
 
 <h1>Auto-évaluation du risque de diabète</h1>
-<p class="lead">Répondez à quelques questions sur vos symptômes. Vous obtenez un niveau de risque et un conseil pour la suite. Cela prend deux minutes.</p>
+<p class="lead">Ce questionnaire s'adresse aux adultes. Répondez à quelques questions sur vos symptômes. Vous obtenez un niveau de risque et un conseil pour la suite. Cela prend deux minutes.</p>
 <p class="sa-note"><strong>{{ disclaimer }}</strong>
   {% if not user.is_authenticated %}Vos réponses ne sont pas enregistrées.{% endif %}</p>
 <p class="sa-urgent">{{ urgent_note }}</p>
@@ -27,9 +27,9 @@
   <details>
     <summary>À propos de ce résultat</summary>
     {% if result.model_info %}
-    <p class="sa-note">Modèle entraîné sur le jeu de données {{ result.model_info.dataset }} de l'article (520 personnes), qualité mesurée en validation croisée : AUC {{ result.model_info.auc }}, rappel {{ result.model_info.recall }}.</p>
+    <p class="sa-note">Modèle entraîné sur le jeu de données {{ result.model_info.dataset }} de l'article (251 profils de réponses distincts), qualité mesurée en validation croisée : AUC {{ result.model_info.auc }}, rappel {{ result.model_info.recall }}.</p>
     {% endif %}
-    <p class="sa-note">Ce jeu de données vient de patients d'un hôpital du diabète au Bangladesh, comparés à des personnes sans diabète. Les scores sont donc plus flatteurs que dans la population générale. Le résultat est une aide à la décision, pas une mesure de votre glycémie.</p>
+    <p class="sa-note">Ce jeu de données vient de patients d'un hôpital du diabète au Bangladesh, comparés à des personnes sans diabète. Les scores sont donc plus flatteurs que dans la population générale. Les combinaisons de réponses rares sont peu fiables, car le modèle n'en a vu que très peu d'exemples. Le résultat est une aide à la décision, pas une mesure de votre glycémie.</p>
   </details>
 </section>
 <p>Vous pouvez modifier une réponse ci-dessous et recalculer.</p>
@@ -37,6 +37,7 @@
 
 <form method="post" novalidate>
   {% csrf_token %}
+  {% if profile %}
   <fieldset class="sa-group sa-profile">
     <legend>Vous</legend>
     {% for f in profile %}
@@ -54,6 +55,7 @@
     </div>
     {% endfor %}
   </fieldset>
+  {% endif %}
 
   <fieldset class="sa-group">
     <legend>Vos symptômes ces derniers mois</legend>
