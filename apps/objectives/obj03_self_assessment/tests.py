@@ -7,13 +7,12 @@ from apps.ml_engine.testing import HeuristicOnlyMixin
 from apps.patients.models import Consultation
 
 URL = reverse("obj03_self_assessment:index")
-SYMPTOMS = [f["name"] for f in DISEASES["diabetes_symptoms"]["features"] if f.get("choices") and f["name"] != "gender"]
+SYMPTOMS = [f["name"] for f in DISEASES["diabetes_symptoms"]["features"]]
 
 
 def answers(**yes):
     """Complete valid form: everything 'No' except the symptoms given as yes."""
-    data = {"age": "45", "gender": "0"}
-    data.update({s: "0" for s in SYMPTOMS})
+    data = {s: "0" for s in SYMPTOMS}
     data.update({k: "1" for k in yes})
     return data
 
@@ -41,9 +40,19 @@ class QuestionnaireTests(HeuristicOnlyMixin, TestCase):
         self.assertContains(r, "répondre à toutes les questions")
         self.assertNotIn("result", r.context)
 
-    def test_invalid_age_is_rejected(self):
-        data = answers(); data["age"] = "250"
+    def test_invalid_value_is_rejected(self):
+        data = answers(); data["polyuria"] = "5"
         self.assertContains(self.client.post(URL, data), "doit être entre")
+
+    def test_form_does_not_ask_age_or_sex(self):
+        r = self.client.get(URL)
+        self.assertNotContains(r, 'name="age"')
+        self.assertNotContains(r, 'name="gender"')
+
+    def test_age_and_sex_in_post_do_not_change_the_result(self):
+        a = self.client.post(URL, answers(polyuria=1)).context["result"]["probability"]
+        b = self.client.post(URL, {**answers(polyuria=1), "age": "80", "gender": "0"}).context["result"]["probability"]
+        self.assertEqual(a, b)
 
     def test_answers_are_kept_after_submit(self):
         r = self.client.post(URL, answers(polyuria=1))

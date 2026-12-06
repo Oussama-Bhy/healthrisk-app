@@ -150,6 +150,24 @@ class D8CodingTests(TestCase):
             p = Path(d) / "d8.csv"; p.write_text("\n".join([self.COLS, row_pos, row_neg]) + "\n")
             X, y, info = load_dataset("diabetes_symptoms", p)
         self.assertEqual(list(y), [1, 0])
-        self.assertEqual(int(X.loc[0, "gender"]), 1)
+        self.assertEqual(int(X.loc[0, "polyuria"]), 1)
         self.assertEqual(int(X.loc[1, "polyuria"]), 0)
-        self.assertEqual(X.shape[1], 16)
+        self.assertEqual(X.shape[1], 14)
+
+    def test_symptoms_model_ignores_age_and_sex(self):
+        # D8 sampling artifact: 88% of unique female rows are positive. See features.py.
+        from .features import feature_names
+        names = feature_names("diabetes_symptoms")
+        self.assertNotIn("age", names)
+        self.assertNotIn("gender", names)
+
+    def test_duplicates_are_judged_on_the_full_row(self):
+        # Same symptoms but different age = two different people, NOT duplicates.
+        # An exact copy of a full row IS a duplicate.
+        sym = ",".join(["No"] * 14)
+        rows = [f"40,Male,{sym},Negative", f"60,Male,{sym},Negative", f"40,Male,{sym},Negative"]
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "d8.csv"; p.write_text("\n".join([self.COLS] + rows) + "\n")
+            X, y, info = load_dataset("diabetes_symptoms", p)
+        self.assertEqual(info["duplicates_dropped"], 1)
+        self.assertEqual(len(X), 2)

@@ -45,8 +45,7 @@ DATASETS = {
         "filename": "D8_early_diabetes.csv",
         "target": ["class"],
         "aliases": {
-            "age": ["age"],
-            "gender": ["gender", "sex"],
+            # age and gender exist in the file but are not used (see features.py)
             "polyuria": ["polyuria"],
             "polydipsia": ["polydipsia"],
             "sudden_weight_loss": ["sudden_weight_loss"],
@@ -154,6 +153,15 @@ def load_dataset(disease, path=None, drop_duplicates=True):
     df = _read(path, cfg)
     n_raw = len(df)
 
+    # Duplicates are judged on the FULL original row (every column of the file), not only on the
+    # columns the model uses: two people with the same symptoms but a different age or sex are
+    # different people, not duplicates.
+    n_dup = 0
+    if drop_duplicates:
+        dup = df.duplicated(keep="first")
+        n_dup = int(dup.sum())
+        df = df[~dup]
+
     X = pd.DataFrame(index=df.index)
     for feat in feature_names(disease):
         match = next((a for a in cfg["aliases"][feat] if a in df.columns), None)
@@ -174,14 +182,6 @@ def load_dataset(disease, path=None, drop_duplicates=True):
 
     keep = y.notna()
     X, y = X[keep], y[keep].astype(int)
-
-    n_dup = 0
-    if drop_duplicates:
-        joined = X.copy()
-        joined["__y"] = y
-        dup = joined.duplicated(keep="first")
-        n_dup = int(dup.sum())
-        X, y = X[~dup], y[~dup]
 
     info = {
         "article_id": cfg["article_id"], "file": path.name, "rows_raw": n_raw, "rows_used": len(X),

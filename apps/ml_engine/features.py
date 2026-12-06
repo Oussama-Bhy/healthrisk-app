@@ -56,15 +56,16 @@ DISEASES = {
                          {"value": 2, "label": "Plate"}, {"value": 3, "label": "Descendante"}]},
         ],
     },
-    # ---- D8: Early stage diabetes risk (UCI, 520 people, 16 questionnaire answers) ----
+    # ---- D8: Early stage diabetes risk (UCI, 520 rows -> 251 after duplicates, 14 symptoms) ----
     # Objective 3 (public self-assessment): symptoms the person declares, no lab result.
+    # AGE AND SEX ARE DELIBERATELY NOT USED. In D8, 88% of the unique female rows are positive
+    # (58% for men): a sampling artifact. A model trained with sex answered "82% risk" to a woman
+    # with NO symptom, and age gave erratic scores (34% at 35 years, 11% at 50, 61% at 65, still
+    # with no symptom). A guard test (test_symptoms_model_ignores_age_and_sex) keeps it that way.
     "diabetes_symptoms": {
         "label": "Diabète (symptômes déclarés)",
         "dataset": "D8",
         "features": [
-            {"name": "age", "label": "Âge", "unit": "ans", "min": 16, "max": 100, "default": 35, "weight": 0.8, "modifiable": False},
-            {"name": "gender", "label": "Sexe", "unit": "", "min": 0, "max": 1, "default": 0, "weight": 0.0, "modifiable": False,
-             "choices": [{"value": 0, "label": "Femme"}, {"value": 1, "label": "Homme"}]},
             {"name": "polyuria", "label": "Urinez-vous beaucoup plus que d'habitude ?", "unit": "", "min": 0, "max": 1, "default": 0, "weight": 1.8, "modifiable": False, "choices": YES_NO},
             {"name": "polydipsia", "label": "Avez-vous très soif en permanence ?", "unit": "", "min": 0, "max": 1, "default": 0, "weight": 1.8, "modifiable": False, "choices": YES_NO},
             {"name": "sudden_weight_loss", "label": "Avez-vous perdu du poids rapidement sans le chercher ?", "unit": "", "min": 0, "max": 1, "default": 0, "weight": 1.2, "modifiable": False, "choices": YES_NO},

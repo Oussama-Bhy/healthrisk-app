@@ -24,6 +24,15 @@ duplicates, but with text-coded columns (ATA, NAP, ...), so it will not load her
 File `diabetes_data_upload.csv` from UCI (id 529). Yes/No, Male/Female and Positive/Negative text is converted
 to 1/0 by the loader. Collected from patients of one hospital in Bangladesh (selection bias).
 
+**D8 findings (real file, checked by us):**
+- 520 rows, **269 exact duplicates**, 251 distinct rows (positive rate 0.689). Keeping the duplicates gives
+  97.6% accuracy (the usual published figure); removing them gives about 90%.
+- Sex is a sampling artifact: 88% of the unique female rows are positive vs 58% of the male rows. A model
+  trained with sex said a woman with NO symptom has an 82% risk. Age gave erratic scores (34% at 35 years,
+  11% at 50, 61% at 65, with no symptom). **Objective 3 therefore uses the 14 symptoms only.**
+- Duplicates are judged on the full original row (all 17 columns), never on the model's columns only:
+  two people with the same symptoms but a different age are different people.
+
 ## Known data problems (handled in code, see `apps/ml_engine/datasets.py`)
 - **D9:** a 0 in glucose, blood pressure, insulin or BMI means "not measured". These become
   missing values and are imputed by the median inside each CV fold. Insulin is missing for
@@ -47,6 +56,7 @@ The model files are not in git: share them through a drive, or retrain (about a 
 |---|---|---|---|---|---|---|---|
 | D9 diabetes | 768 | 0.768 | 0.704 | 0.582 | 0.635 | 0.843 | 0.732 |
 | D1 heart (duplicates dropped) | 918 of 1190 | 0.864 | 0.858 | 0.904 | 0.880 | 0.927 | 0.928 |
+| D8 symptoms only (duplicates dropped) | 251 of 520 | 0.899 | 0.924 | 0.933 | 0.928 | 0.955 | 0.981 |
 
 **Duplicates inflate the article's D1 scores.** Same model, 5x3 CV, only the duplicate rows differ:
 with the 272 duplicates kept, accuracy 0.928 / AUC 0.961; with them dropped, accuracy 0.865 /

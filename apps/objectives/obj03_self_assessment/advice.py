@@ -4,7 +4,7 @@ Edit the wording here (not in the view) so a doctor can review it in one place.
 """
 
 DISEASE = "diabetes_symptoms"
-PROFILE_FIELDS = ("age", "gender")  # asked first; every other feature is a yes/no symptom
+PROFILE_FIELDS = ()  # the model uses symptoms only (age and sex are not used, see ml_engine/features.py)
 
 SHORT_LABELS = {
     "polyuria": "Urines très fréquentes",
@@ -21,8 +21,6 @@ SHORT_LABELS = {
     "muscle_stiffness": "Raideurs musculaires",
     "alopecia": "Perte de cheveux",
     "obesity": "Obésité",
-    "age": "Âge",
-    "gender": "Sexe",
 }
 
 LEVELS = {
@@ -64,12 +62,10 @@ DISCLAIMER = "Ce questionnaire ne pose pas de diagnostic et ne remplace pas un a
 
 
 def top_factors(contributions, inputs, limit=4):
-    """Answers that push the risk up the most, in plain words (only 'yes' answers and age)."""
+    """Answers that push the risk up the most, in plain words (only 'yes' answers)."""
     rows = []
     for name, impact in contributions.items():
-        if impact <= 0.005 or name == "gender":
-            continue
-        if name != "age" and inputs.get(name) != 1:
+        if impact <= 0.005 or inputs.get(name) != 1:
             continue
         rows.append((impact, SHORT_LABELS.get(name, name)))
     rows.sort(reverse=True)
