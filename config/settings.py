@@ -98,4 +98,4 @@ ML_ARTIFACTS_DIR = BASE_DIR / "apps" / "ml_engine" / "artifacts"
 # Recall is the priority (a missed patient costs more than a false alarm),
 # so the "high" threshold is deliberately low. Tune it per disease later.
 RISK_THRESHOLDS = {"moderate": 0.25, "high": 0.50}
-ASSISTANT_OLLAMA_MODEL = os.environ.get("ASSISTANT_OLLAMA_MODEL", "qwen2.5:3b")
+ASSISTANT_OLLAMA_MODEL = os.environ.get("ASSISTANT_OLLAMA_MODEL", "qwen2.5:1.5b")
