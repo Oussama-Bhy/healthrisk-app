@@ -17,6 +17,7 @@ OBJECTIVE_APPS = [
     "apps.objectives.obj07_prevention",
     "apps.objectives.obj08_insurance",
     "apps.objectives.obj09_followup",
+    "apps.objectives.obj10_no_show",
 ]
 
 INSTALLED_APPS = [
