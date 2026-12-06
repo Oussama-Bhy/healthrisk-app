@@ -25,6 +25,30 @@ python manage.py runserver
 
 Ouvrir http://127.0.0.1:8000. Lancer les tests : `python manage.py test`.
 
+## Assistant IA local (branche `souha`)
+
+L'assistant fonctionne sans Ollama en **mode limité**, avec des réponses prédéfinies et des informations issues de sources. Pour utiliser le modèle conversationnel local en français et en anglais :
+
+1. Installez [Ollama](https://ollama.com/download) et lancez l'application ou le service Ollama.
+2. Dans un terminal, téléchargez le modèle (environ 1 Go, une seule fois) :
+
+   ```bash
+   ollama pull qwen2.5:1.5b
+   ```
+
+3. Dans le dossier du projet, sur la branche `souha`, installez les dépendances et démarrez Django :
+
+   ```bash
+   git checkout souha
+   pip install -r requirements.txt
+   python manage.py migrate
+   python manage.py runserver
+   ```
+
+4. Ouvrez http://127.0.0.1:8000 et cliquez sur **Assistant du site**. La langue est détectée automatiquement.
+
+Ollama doit rester en cours d'exécution sur `127.0.0.1:11434` ; `ollama list` permet de vérifier que le modèle est installé. Le modèle n'est pas inclus dans Git et doit être téléchargé sur chaque ordinateur. S'il est absent ou inaccessible, l'assistant affiche une indication et utilise son mode limité. Le premier chargement peut être plus lent. L'assistant est un prototype, pas un outil de diagnostic ; ses réponses peuvent être incorrectes et doivent être vérifiées auprès d'un professionnel de santé. Ne saisissez pas de données médicales personnelles.
+
 ## Structure
 
 ```

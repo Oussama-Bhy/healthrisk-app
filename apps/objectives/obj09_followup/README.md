@@ -22,9 +22,7 @@ CSV files and trained `.joblib` artifacts are ignored by Git and need to be down
 
 ## Website assistant
 
-The assistant appears on every page and answers from a limited, curated set of French navigation and health-information topics with links. It does not access patient data or use a generative language model; unsupported questions receive a fallback response. It is not a medical adviser. Expand and medically review the knowledge base before broader use. Shared files require team review. No automated notifications or integration with the unmerged objective 4 branch are included.
-
-The chatbot searches a local index of MedlinePlus.gov English health-topic titles, synonyms and descriptions (downloaded 2026-12-05) and links to the original topic. It also retains the project navigation knowledge and curated links to WHO sources. Search is lexical, not a generative language model; language and coverage are limited. The MedlinePlus source archive and attribution appear in `apps/core/medlineplus_topics.json`. No clinical evaluation has been performed.
+The assistant is available on every page. It uses the local language model when Ollama is available and a limited source-based fallback otherwise. The MedlinePlus source archive and attribution appear in `apps/core/medlineplus_topics.json`. Shared files require team review. No automated notifications or integration with the unmerged objective 4 branch are included.
 
 A separate research-only diabetes readmission evaluation is available to doctors from the follow-up index. Its held-out recall and precision are low; no patient prediction is exposed. Framingham is not included because the teaching data requires an authenticated BioLINCC request; see https://biolincc.nhlbi.nih.gov/teaching/.
 
