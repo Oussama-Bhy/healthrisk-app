@@ -1,0 +1,288 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Détails alerte{% endblock %}
+{% block content %}
+<style>
+  .obj04-container { max-width: 700px; margin: 0 auto; padding: 20px; }
+  .obj04-header { margin-bottom: 30px; display: flex; justify-content: space-between; align-items: center; }
+  .obj04-header h1 { font-size: 28px; color: #2c3e50; margin: 0; }
+  .obj04-header a { 
+    display: inline-block;
+    padding: 10px 15px;
+    background: #95a5a6;
+    color: white;
+    text-decoration: none;
+    border-radius: 5px;
+    font-size: 13px;
+  }
+  .obj04-header a:hover { background: #7f8c8d; }
+  
+  .obj04-section { 
+    background: white;
+    border-radius: 8px;
+    padding: 25px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    margin-bottom: 20px;
+  }
+  .obj04-section h2 { font-size: 18px; color: #2c3e50; margin-bottom: 15px; border-bottom: 2px solid #ecf0f1; padding-bottom: 10px; }
+  .obj04-section h3 { font-size: 14px; color: #34495e; margin: 15px 0 10px 0; }
+  
+  .obj04-alert-banner {
+    background: #fff3cd;
+    border-left: 4px solid #ffc107;
+    padding: 15px;
+    border-radius: 5px;
+    margin-bottom: 20px;
+  }
+  .obj04-alert-banner strong { color: #856404; }
+  
+  .obj04-info-row {
+    display: grid;
+    grid-template-columns: 150px 1fr;
+    gap: 15px;
+    padding: 10px 0;
+    border-bottom: 1px solid #ecf0f1;
+  }
+  .obj04-info-row:last-child { border-bottom: none; }
+  .obj04-info-label { 
+    font-weight: bold;
+    color: #34495e;
+  }
+  .obj04-info-value { 
+    color: #2c3e50;
+  }
+  
+  .obj04-risk-comparison {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 15px;
+    margin: 20px 0;
+  }
+  .obj04-risk-box {
+    background: #ecf0f1;
+    padding: 15px;
+    border-radius: 5px;
+    text-align: center;
+  }
+  .obj04-risk-box.prev { background: #d5f4e6; }
+  .obj04-risk-box.arrow { display: flex; align-items: center; justify-content: center; }
+  .obj04-risk-box.current { background: #fadbd8; }
+  
+  .obj04-risk-label { 
+    font-size: 12px;
+    color: #7f8c8d;
+    margin-bottom: 8px;
+  }
+  .obj04-risk-number { 
+    font-size: 32px;
+    font-weight: bold;
+    color: #2c3e50;
+  }
+  .obj04-risk-box.current .obj04-risk-number { color: #e74c3c; }
+  .obj04-risk-change { 
+    font-size: 20px;
+    font-weight: bold;
+    color: #e74c3c;
+  }
+  
+  .obj04-actions {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    margin-top: 20px;
+  }
+  .obj04-btn { 
+    padding: 12px 20px;
+    border: none;
+    border-radius: 5px;
+    font-size: 14px;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-block;
+  }
+  .obj04-btn.primary {
+    background: #3498db;
+    color: white;
+  }
+  .obj04-btn.primary:hover { background: #2980b9; }
+  .obj04-btn.secondary {
+    background: #95a5a6;
+    color: white;
+  }
+  .obj04-btn.secondary:hover { background: #7f8c8d; }
+  
+  .obj04-form-group textarea {
+    width: 100%;
+    padding: 10px;
+    border: 1px solid #bdc3c7;
+    border-radius: 5px;
+    font-size: 13px;
+    box-sizing: border-box;
+    font-family: Arial, sans-serif;
+  }
+  .obj04-form-group textarea:focus {
+    outline: none;
+    border-color: #3498db;
+    box-shadow: 0 0 5px rgba(52,152,219,0.3);
+  }
+  
+  #send-email-modal {
+    position: fixed;
+    z-index: 1000;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0,0,0,0.4);
+  }
+  
+  .modal-content {
+    background-color: white;
+    margin: 15% auto;
+    padding: 25px;
+    border-radius: 8px;
+    width: 90%;
+    max-width: 600px;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+  }
+  
+  .close {
+    color: #aaa;
+    float: right;
+    font-size: 28px;
+    font-weight: bold;
+    cursor: pointer;
+  }
+  
+  .close:hover {
+    color: black;
+  }
+</style>
+
+<div class="obj04-container">
+  <div class="obj04-header">
+    <div>
+      <h1>Détails alerte</h1>
+    </div>
+    <a href="{% url 'obj04_remote_monitoring:doctor_dashboard' %}">Retour</a>
+  </div>
+
+  <div class="obj04-alert-banner">
+    <strong>Augmentation de risque détectée</strong><br>
+    Le risque diabétique du patient a augmenté de {{ alert.risk_increase|floatformat:1 }}% depuis la dernière mesure.
+  </div>
+
+  <div class="obj04-section">
+    <h2>Patient</h2>
+    <div class="obj04-info-row">
+      <div class="obj04-info-label">Nom</div>
+      <div class="obj04-info-value">{{ patient.user.get_full_name|default:patient.user.username }}</div>
+    </div>
+    <div class="obj04-info-row">
+      <div class="obj04-info-label">Email</div>
+      <div class="obj04-info-value">{{ patient.user.email }}</div>
+    </div>
+    <div class="obj04-info-row">
+      <div class="obj04-info-label">Statut</div>
+      <div class="obj04-info-value">
+        <span style="display: inline-block; padding: 3px 10px; border-radius: 3px; background: #e74c3c; color: white; font-size: 12px;">
+          {{ alert.get_status_display }}
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <div class="obj04-section">
+    <h2>Evolution du risque</h2>
+    
+    <div class="obj04-risk-comparison">
+      <div class="obj04-risk-box prev">
+        <div class="obj04-risk-label">Risque avant</div>
+        <div class="obj04-risk-number">{{ alert.previous_risk|floatformat:1 }}%</div>
+      </div>
+      
+      <div class="obj04-risk-box arrow">
+        <div class="obj04-risk-change">→ +{{ alert.risk_increase|floatformat:1 }}%</div>
+      </div>
+      
+      <div class="obj04-risk-box current">
+        <div class="obj04-risk-label">Risque après</div>
+        <div class="obj04-risk-number">{{ alert.current_risk|floatformat:1 }}%</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="obj04-section">
+    <h2>Mesure qui a déclenché l'alerte</h2>
+    
+    <div class="obj04-info-row">
+      <div class="obj04-info-label">Date</div>
+      <div class="obj04-info-value">{{ measurement.date_measured|date:"d/m/Y à H:i" }}</div>
+    </div>
+    
+    <h3>Mesures médicales</h3>
+    <div class="obj04-info-row">
+      <div class="obj04-info-label">Glycémie</div>
+      <div class="obj04-info-value">{{ measurement.glucose|floatformat:0 }} mg/dL</div>
+    </div>
+    <div class="obj04-info-row">
+      <div class="obj04-info-label">Tension</div>
+      <div class="obj04-info-value">{{ measurement.blood_pressure|floatformat:0 }} mmHg</div>
+    </div>
+    <div class="obj04-info-row">
+      <div class="obj04-info-label">IMC</div>
+      <div class="obj04-info-value">{{ measurement.bmi|floatformat:1 }}</div>
+    </div>
+    <div class="obj04-info-row">
+      <div class="obj04-info-label">Cholestérol</div>
+      <div class="obj04-info-value">{% if measurement.cholesterol %}{{ measurement.cholesterol|floatformat:0 }} mg/dL{% else %}Non renseigné{% endif %}</div>
+    </div>
+    
+    {% if measurement.notes %}
+    <h3>Notes du patient</h3>
+    <div style="background: #f8f9fa; padding: 10px; border-radius: 3px; border-left: 3px solid #3498db;">
+      {{ measurement.notes }}
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="obj04-section">
+    <h2>Actions</h2>
+    <p>Contactez le patient pour discuter des résultats et des mesures à prendre.</p>
+    
+    <div class="obj04-actions">
+      <form method="post" action="{% url 'obj04_remote_monitoring:mark_alert_addressed' alert.id %}" style="display: inline;">
+        {% csrf_token %}
+        <button type="submit" class="obj04-btn primary" style="background: #27ae60;">Marquer comme traité</button>
+      </form>
+      <a href="#send-email-modal" onclick="document.getElementById('send-email-modal').style.display='block'; return false;" class="obj04-btn primary">Envoyer message</a>
+      <a href="{% url 'obj04_remote_monitoring:doctor_dashboard' %}" class="obj04-btn secondary">Retour aux alertes</a>
+    </div>
+  </div>
+
+  <!-- Modal pour envoyer message -->
+  <div id="send-email-modal" style="display: none;">
+    <div class="modal-content">
+      <span class="close" onclick="document.getElementById('send-email-modal').style.display='none'">&times;</span>
+      
+      <h2 style="margin-top: 0; color: #2c3e50;">Envoyer un message au patient</h2>
+      
+      <form method="post" action="{% url 'obj04_remote_monitoring:send_message_to_patient' alert.id %}">
+        {% csrf_token %}
+        
+        <div style="margin-bottom: 15px;">
+          <label for="doctor_message" style="display: block; font-weight: bold; margin-bottom: 8px; color: #2c3e50;">Votre message :</label>
+          <textarea id="doctor_message" name="doctor_message" rows="6" required 
+                    placeholder="Rédigez votre message au patient (ex: recommandations, conseils, suivi, etc.)"></textarea>
+          <small style="color: #7f8c8d; display: block; margin-top: 5px;">Ce message sera envoyé au patient.</small>
+        </div>
+        
+        <div style="display: flex; gap: 10px; justify-content: flex-end;">
+          <button type="button" onclick="document.getElementById('send-email-modal').style.display='none'" class="obj04-btn secondary">Annuler</button>
+          <button type="submit" class="obj04-btn primary">Envoyer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

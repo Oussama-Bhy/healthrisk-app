@@ -1,0 +1,279 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Historique de suivi{% endblock %}
+{% block content %}
+<style>
+  .obj04-container { max-width: 900px; margin: 0 auto; padding: 20px; }
+  .obj04-header { margin-bottom: 30px; display: flex; justify-content: space-between; align-items: center; }
+  .obj04-header h1 { font-size: 28px; color: #2c3e50; margin: 0; }
+  .obj04-header a { 
+    display: inline-block;
+    padding: 10px 15px;
+    background: #3498db;
+    color: white;
+    text-decoration: none;
+    border-radius: 5px;
+  }
+  .obj04-header a:hover { background: #2980b9; }
+  
+  .obj04-section { 
+    background: white;
+    border-radius: 8px;
+    padding: 20px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+  }
+  
+  .obj04-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 15px;
+    margin-bottom: 20px;
+  }
+  .obj04-stat-card {
+    background: #ecf0f1;
+    padding: 15px;
+    border-radius: 5px;
+    text-align: center;
+  }
+  .obj04-stat-number { 
+    font-size: 24px;
+    font-weight: bold;
+    color: #3498db;
+  }
+  .obj04-stat-label { 
+    font-size: 12px;
+    color: #7f8c8d;
+    margin-top: 5px;
+  }
+  
+  .obj04-measurements-list {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+  }
+  
+  .obj04-measurement-card {
+    background: #f8f9fa;
+    border-left: 4px solid #3498db;
+    padding: 15px;
+    border-radius: 5px;
+  }
+  
+  .obj04-measurement-card:first-child {
+    border-left-color: #95a5a6;
+  }
+  
+  .obj04-measurement-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+    font-weight: bold;
+    color: #2c3e50;
+  }
+  
+  .obj04-measurement-values {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  
+  .obj04-value-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px;
+    background: white;
+    border-radius: 3px;
+    font-size: 13px;
+  }
+  
+  .obj04-value-label {
+    color: #34495e;
+    font-weight: 500;
+  }
+  
+  .obj04-value-current {
+    color: #2c3e50;
+    font-weight: bold;
+  }
+  
+  .obj04-value-comparison {
+    font-size: 11px;
+    color: #95a5a6;
+    margin-top: 2px;
+  }
+  
+  .obj04-trend {
+    display: inline-block;
+    padding: 2px 6px;
+    border-radius: 3px;
+    font-size: 11px;
+    font-weight: bold;
+  }
+  
+  .obj04-trend.positive {
+    background: #d5f4e6;
+    color: #27ae60;
+  }
+  
+  .obj04-trend.negative {
+    background: #fadbd8;
+    color: #e74c3c;
+  }
+  
+  .obj04-trend.neutral {
+    background: #ecf0f1;
+    color: #95a5a6;
+  }
+  
+  .obj04-notes {
+    font-size: 12px;
+    color: #7f8c8d;
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid #ecf0f1;
+  }
+  
+  .obj04-empty {
+    text-align: center;
+    padding: 40px 20px;
+    color: #95a5a6;
+  }
+</style>
+
+<div class="obj04-container">
+  <div class="obj04-header">
+    <div>
+      <h1>Historique complet</h1>
+      <p style="color: #666; margin: 5px 0 0 0;">Suivi de toutes vos mesures avec comparaisons</p>
+    </div>
+    <a href="{% url 'obj04_remote_monitoring:add_measurement' %}">Nouvelle mesure</a>
+  </div>
+
+  <div class="obj04-section">
+    {% if measurements %}
+      <div class="obj04-stats">
+        <div class="obj04-stat-card">
+          <div class="obj04-stat-number">{{ total }}</div>
+          <div class="obj04-stat-label">Mesures enregistrées</div>
+        </div>
+        <div class="obj04-stat-card">
+          <div class="obj04-stat-number">{% if measurements.0 %}{{ measurements.0.date_measured|date:"d/m" }}{% else %}—{% endif %}</div>
+          <div class="obj04-stat-label">Dernière mesure</div>
+        </div>
+      </div>
+
+      <div class="obj04-measurements-list">
+        {% for measurement in measurements %}
+        <div class="obj04-measurement-card">
+          <div class="obj04-measurement-header">
+            {{ measurement.date_measured|date:"d/m/Y H:i" }}
+            <span style="font-size: 12px; font-weight: bold; color: {% if measurement.risk > 50 %}#e74c3c{% elif measurement.risk > 25 %}#f39c12{% else %}#27ae60{% endif %};">
+              Risque: {{ measurement.risk|floatformat:1 }}%
+            </span>
+            {% if measurement.prev_glucose %}
+              <span style="font-size: 12px; font-weight: normal; color: #7f8c8d;">Comparé à la mesure précédente</span>
+            {% else %}
+              <span style="font-size: 12px; font-weight: normal; color: #95a5a6;">Première mesure</span>
+            {% endif %}
+          </div>
+          
+
+          
+          <div class="obj04-measurement-values">
+            <div class="obj04-value-row">
+              <span class="obj04-value-label">Glycémie</span>
+              <div>
+                <div class="obj04-value-current">{{ measurement.glucose|floatformat:0 }} mg/dL</div>
+                {% if measurement.prev_glucose %}
+                <div class="obj04-value-comparison">
+                  Avant: {{ measurement.prev_glucose|floatformat:0 }} mg/dL
+                  {% if measurement.glucose_change < 0 %}
+                    <span class="obj04-trend positive">Baisse {{ measurement.glucose_change|floatformat:0 }}</span>
+                  {% elif measurement.glucose_change > 0 %}
+                    <span class="obj04-trend negative">Hausse +{{ measurement.glucose_change|floatformat:0 }}</span>
+                  {% else %}
+                    <span class="obj04-trend neutral">Stable</span>
+                  {% endif %}
+                </div>
+                {% endif %}
+              </div>
+            </div>
+            
+            <div class="obj04-value-row">
+              <span class="obj04-value-label">Tension</span>
+              <div>
+                <div class="obj04-value-current">{{ measurement.blood_pressure|floatformat:0 }} mmHg</div>
+                {% if measurement.prev_blood_pressure %}
+                <div class="obj04-value-comparison">
+                  Avant: {{ measurement.prev_blood_pressure|floatformat:0 }} mmHg
+                  {% if measurement.blood_pressure_change < 0 %}
+                    <span class="obj04-trend positive">Baisse {{ measurement.blood_pressure_change|floatformat:0 }}</span>
+                  {% elif measurement.blood_pressure_change > 0 %}
+                    <span class="obj04-trend negative">Hausse +{{ measurement.blood_pressure_change|floatformat:0 }}</span>
+                  {% else %}
+                    <span class="obj04-trend neutral">Stable</span>
+                  {% endif %}
+                </div>
+                {% endif %}
+              </div>
+            </div>
+            
+            <div class="obj04-value-row">
+              <span class="obj04-value-label">IMC</span>
+              <div>
+                <div class="obj04-value-current">{{ measurement.bmi|floatformat:1 }}</div>
+                {% if measurement.prev_bmi %}
+                <div class="obj04-value-comparison">
+                  Avant: {{ measurement.prev_bmi|floatformat:1 }}
+                  {% if measurement.bmi_change < 0 %}
+                    <span class="obj04-trend positive">Baisse {{ measurement.bmi_change|floatformat:1 }}</span>
+                  {% elif measurement.bmi_change > 0 %}
+                    <span class="obj04-trend negative">Hausse +{{ measurement.bmi_change|floatformat:1 }}</span>
+                  {% else %}
+                    <span class="obj04-trend neutral">Stable</span>
+                  {% endif %}
+                </div>
+                {% endif %}
+              </div>
+            </div>
+            
+            <div class="obj04-value-row">
+              <span class="obj04-value-label">Cholestérol</span>
+              <div>
+                <div class="obj04-value-current">{% if measurement.cholesterol %}{{ measurement.cholesterol|floatformat:0 }} mg/dL{% else %}N/A{% endif %}</div>
+                {% if measurement.prev_cholesterol and measurement.cholesterol %}
+                <div class="obj04-value-comparison">
+                  Avant: {{ measurement.prev_cholesterol|floatformat:0 }} mg/dL
+                  {% if measurement.cholesterol_change < 0 %}
+                    <span class="obj04-trend positive">Baisse {{ measurement.cholesterol_change|floatformat:0 }}</span>
+                  {% elif measurement.cholesterol_change > 0 %}
+                    <span class="obj04-trend negative">Hausse +{{ measurement.cholesterol_change|floatformat:0 }}</span>
+                  {% else %}
+                    <span class="obj04-trend neutral">Stable</span>
+                  {% endif %}
+                </div>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+          
+          {% if measurement.notes %}
+          <div class="obj04-notes">
+            <strong>Notes:</strong> {{ measurement.notes }}
+          </div>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="obj04-empty">
+        <p>Aucune mesure enregistrée pour le moment.</p>
+        <p><a href="{% url 'obj04_remote_monitoring:add_measurement' %}" style="color: #3498db; text-decoration: underline;">Enregistrez votre première mesure →</a></p>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
