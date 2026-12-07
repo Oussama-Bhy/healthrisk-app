@@ -19,8 +19,12 @@ def history(request):
 
 @login_required
 def patient_detail(request, pk):
-    patient = get_object_or_404(Patient, pk=pk)
+    if request.user.is_doctor:
+        patient = get_object_or_404(Patient, pk=pk, doctors=request.user)
+    else:
+        patient = get_object_or_404(Patient, pk=pk, user=request.user)
     return render(request, "core/patient_detail.html", {
         "patient": patient,
         "consultations": patient.consultations.all(),
     })
+

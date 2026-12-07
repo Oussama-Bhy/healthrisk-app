@@ -26,7 +26,7 @@ def predict_form(request, disease):
     config = DISEASES[disease]
     result = None
     error = None
-    patients = Patient.objects.all() if request.user.is_doctor else None
+    patients = request.user.followed_patients.all() if request.user.is_doctor else None
 
     if request.method == "POST":
         try:
@@ -37,7 +37,7 @@ def predict_form(request, disease):
             )
             patient = None
             if request.user.is_doctor and request.POST.get("patient"):
-                patient = Patient.objects.filter(pk=request.POST["patient"]).first()
+                patient = request.user.followed_patients.filter(pk=request.POST["patient"]).first()
             elif hasattr(request.user, "patient_profile"):
                 patient = request.user.patient_profile
             if patient:
@@ -70,3 +70,4 @@ def predict_api(request, disease):
         return JsonResponse({"error": f"Maladie inconnue : {disease}"}, status=404)
     except (ValueError, json.JSONDecodeError) as exc:
         return JsonResponse({"error": str(exc)}, status=400)
+

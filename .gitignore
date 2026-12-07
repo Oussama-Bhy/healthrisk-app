@@ -11,3 +11,9 @@ staticfiles/
 apps/ml_engine/artifacts/*.joblib
 # Raw datasets stay local
 data/*.csv
+
+# UCI readmission raw data and archives
+data/uci296/
+data/uci296.zip
+data/medlineplus/
+data/medlineplus.zip

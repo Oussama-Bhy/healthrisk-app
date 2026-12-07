@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Enregistrer une mesure{% endblock %}
+{% block content %}
+<style>
+  .obj04-container { max-width: 600px; margin: 0 auto; padding: 20px; }
+  .obj04-header { margin-bottom: 30px; }
+  .obj04-header h1 { font-size: 28px; color: #2c3e50; margin-bottom: 10px; }
+  .obj04-form-section { 
+    background: white;
+    border-radius: 8px;
+    padding: 25px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+  }
+  
+  .obj04-form-group { margin-bottom: 20px; }
+  .obj04-form-group label { 
+    display: block;
+    font-weight: bold;
+    color: #2c3e50;
+    margin-bottom: 8px;
+  }
+  .obj04-form-group input,
+  .obj04-form-group textarea { 
+    width: 100%;
+    padding: 10px;
+    border: 1px solid #bdc3c7;
+    border-radius: 5px;
+    font-size: 14px;
+    box-sizing: border-box;
+  }
+  .obj04-form-group input:focus,
+  .obj04-form-group textarea:focus {
+    outline: none;
+    border-color: #3498db;
+    box-shadow: 0 0 5px rgba(52,152,219,0.3);
+  }
+  
+  .obj04-form-help { 
+    font-size: 12px;
+    color: #7f8c8d;
+    margin-top: 5px;
+  }
+  
+  .obj04-form-actions { 
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    margin-top: 25px;
+  }
+  .obj04-btn { 
+    padding: 12px 30px;
+    border: none;
+    border-radius: 5px;
+    font-size: 14px;
+    cursor: pointer;
+    text-decoration: none;
+  }
+  .obj04-btn.primary {
+    background: #3498db;
+    color: white;
+  }
+  .obj04-btn.primary:hover { background: #2980b9; }
+  .obj04-btn.secondary {
+    background: #95a5a6;
+    color: white;
+  }
+  .obj04-btn.secondary:hover { background: #7f8c8d; }
+  
+  .obj04-info {
+    background: #e8f4f8;
+    border-left: 4px solid #3498db;
+    padding: 15px;
+    border-radius: 5px;
+    margin-bottom: 20px;
+    font-size: 14px;
+  }
+</style>
+
+<div class="obj04-container">
+  <div class="obj04-header">
+    <h1>Nouvelle mesure</h1>
+  </div>
+
+  <div class="obj04-form-section">
+    <div class="obj04-info">
+      <strong>Conseil :</strong> Enregistrez vos mesures régulièrement (1-2 fois par semaine). Le système détectera tout changement significatif de votre risque.
+    </div>
+
+    {% if messages %}
+      {% for message in messages %}
+      <div style="background: #fff3cd; border-left: 4px solid #ffc107; padding: 10px; margin-bottom: 15px; border-radius: 3px; color: #856404;">
+        {{ message }}
+      </div>
+      {% endfor %}
+    {% endif %}
+
+    <form method="post" novalidate>
+      {% csrf_token %}
+
+      <div class="obj04-form-group">
+        <label for="glucose">Glycémie (mg/dL) *</label>
+        <input type="number" id="glucose" name="glucose" step="0.1" min="0" required>
+        <div class="obj04-form-help">Votre taux de glucose sanguin en milligrammes par décilitre</div>
+      </div>
+
+      <div class="obj04-form-group">
+        <label for="blood_pressure">Tension artérielle (mmHg) *</label>
+        <input type="number" id="blood_pressure" name="blood_pressure" step="0.1" min="0" required>
+        <div class="obj04-form-help">Tension systolique/diastolique (ex: 120 pour 120/80)</div>
+      </div>
+
+      <div class="obj04-form-group">
+        <label for="bmi">Indice de masse corporelle (IMC) *</label>
+        <input type="number" id="bmi" name="bmi" step="0.1" min="0" required>
+        <div class="obj04-form-help">Votre poids (kg) / (taille en m)²</div>
+      </div>
+
+      <div class="obj04-form-group">
+        <label for="cholesterol">Cholestérol (mg/dL)</label>
+        <input type="number" id="cholesterol" name="cholesterol" step="0.1" min="0">
+        <div class="obj04-form-help">Optionnel - Cholestérol total</div>
+      </div>
+
+      <div class="obj04-form-group">
+        <label for="notes">Notes (optionnel)</label>
+        <textarea id="notes" name="notes" rows="3" placeholder="Ex: Repas décalé, stress, activité physique..."></textarea>
+        <div class="obj04-form-help">Ajoutez des informations sur votre contexte</div>
+      </div>
+
+      <div class="obj04-form-actions">
+        <button type="submit" class="obj04-btn primary">Enregistrer</button>
+        <a href="{% url 'obj04_remote_monitoring:patient_dashboard' %}" class="obj04-btn secondary">Annuler</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

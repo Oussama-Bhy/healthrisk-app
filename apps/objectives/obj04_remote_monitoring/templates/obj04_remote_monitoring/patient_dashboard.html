@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Suivi diabète - Tableau de bord{% endblock %}
+{% block content %}
+<style>
+  .obj04-container { max-width: 900px; margin: 0 auto; padding: 20px; }
+  .obj04-header { margin-bottom: 30px; }
+  .obj04-header h1 { font-size: 28px; color: #2c3e50; margin-bottom: 10px; }
+  .obj04-header p { color: #666; font-size: 16px; }
+  
+  .obj04-actions { display: flex; gap: 10px; margin-bottom: 30px; flex-wrap: wrap; }
+  .obj04-btn { 
+    display: inline-block;
+    padding: 12px 20px;
+    background: #3498db;
+    color: white;
+    text-decoration: none;
+    border-radius: 5px;
+    border: none;
+    cursor: pointer;
+    font-size: 14px;
+  }
+  .obj04-btn:hover { background: #2980b9; }
+  .obj04-btn.secondary { background: #95a5a6; }
+  .obj04-btn.secondary:hover { background: #7f8c8d; }
+  
+  .obj04-section { 
+    background: white;
+    border-radius: 8px;
+    padding: 20px;
+    margin-bottom: 20px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+  }
+  .obj04-section h2 { font-size: 18px; color: #2c3e50; margin-bottom: 15px; border-bottom: 2px solid #ecf0f1; padding-bottom: 10px; }
+  
+  .obj04-alert { 
+    padding: 15px;
+    border-radius: 5px;
+    margin-bottom: 10px;
+    border-left: 4px solid;
+  }
+  .obj04-alert.warning { 
+    background: #fff3cd;
+    border-color: #ffc107;
+  }
+  .obj04-alert.warning strong { color: #856404; }
+  
+  .obj04-measurements-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .obj04-measurement-item {
+    display: grid;
+    grid-template-columns: 100px 1fr;
+    gap: 15px;
+    padding: 12px;
+    background: #f8f9fa;
+    border-radius: 5px;
+    align-items: start;
+  }
+  .obj04-measurement-date {
+    font-weight: bold;
+    color: #3498db;
+    font-size: 14px;
+  }
+  .obj04-measurement-values {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .obj04-value { font-size: 13px; }
+  .obj04-value strong { color: #2c3e50; }
+  
+  .obj04-empty { 
+    text-align: center;
+    padding: 30px;
+    color: #95a5a6;
+  }
+</style>
+
+<div class="obj04-container">
+  <div class="obj04-header">
+    <h1>Suivi diabète</h1>
+    <p>Enregistrez vos mesures régulièrement et suivez votre risque dans le temps.</p>
+  </div>
+
+  <div class="obj04-actions">
+    <a href="{% url 'obj04_remote_monitoring:add_measurement' %}" class="obj04-btn">Nouvelle mesure</a>
+    <a href="{% url 'obj04_remote_monitoring:patient_history' %}" class="obj04-btn secondary">Historique complet</a>
+    {% if unread_messages %}<a href="{% url 'obj04_remote_monitoring:patient_messages' %}" class="obj04-btn" style="background: #e74c3c;">{{ unread_messages }} nouveau{{ unread_messages|pluralize }}</a>{% else %}<a href="{% url 'obj04_remote_monitoring:patient_messages' %}" class="obj04-btn secondary">Messages</a>{% endif %}
+  </div>
+
+  {% if messages %}
+  <div class="obj04-section">
+    {% for message in messages %}
+    <div class="obj04-alert {% if message.tags %}{{ message.tags }}{% endif %}">
+      <strong>{{ message }}</strong>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% if alerts %}
+  <div class="obj04-section">
+    <h2>Alertes récentes</h2>
+    {% for alert in alerts %}
+    <div class="obj04-alert warning">
+      <strong>Alerte du {{ alert.created_at|date:"d/m/Y" }}</strong><br>
+      Votre risque diabétique passe de <strong>{{ alert.previous_risk|floatformat:1 }}%</strong> à <strong>{{ alert.current_risk|floatformat:1 }}%</strong> (augmentation de <strong>+{{ alert.risk_increase|floatformat:1 }}%</strong>). 
+      Contactez votre médecin si les symptômes s'aggravent.
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% if has_measurements %}
+  <div class="obj04-section">
+    <h2>Dernières mesures</h2>
+    <div class="obj04-measurements-list">
+      {% for measurement in measurements %}
+      <div class="obj04-measurement-item">
+        <div class="obj04-measurement-date">{{ measurement.date_measured|date:"d/m/Y" }}</div>
+        <div class="obj04-measurement-values">
+          <div class="obj04-value">Glycémie: <strong>{{ measurement.glucose|floatformat:0 }} mg/dL</strong></div>
+          <div class="obj04-value">Tension: <strong>{{ measurement.blood_pressure|floatformat:0 }} mmHg</strong></div>
+          <div class="obj04-value">IMC: <strong>{{ measurement.bmi|floatformat:1 }}</strong></div>
+          <div class="obj04-value">Cholestérol: <strong>{% if measurement.cholesterol %}{{ measurement.cholesterol|floatformat:0 }} mg/dL{% else %}N/A{% endif %}</strong></div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% else %}
+  <div class="obj04-section">
+    <div class="obj04-empty">
+      <p>Aucune mesure enregistrée pour le moment.</p>
+      <p><a href="{% url 'obj04_remote_monitoring:add_measurement' %}" style="color: #3498db; text-decoration: underline;">Enregistrez votre première mesure →</a></p>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -67,3 +67,15 @@ the article's exact split, so present it as a likely explanation, not proof.
 **Recall on D9 is low** (0.58 at the default 0.5 cut-off: about 4 diabetic patients in 10 are
 missed). This is why the app flags "moderate" risk from 0.25 (`RISK_THRESHOLDS`). The article
 reports accuracies around 71-80% on D9, so the accuracy is in the same range.
+
+## UCI hospital readmission (research only)
+
+Clore, Cios, DeShazo and Strack (2014), Diabetes 130-US Hospitals (1999–2008), DOI https://doi.org/10.24432/C5230J, CC BY 4.0. Download the original archive from https://archive.ics.uci.edu/dataset/296/diabetes-130-us-hospitals-for-years-1999-2008, extract `diabetic_data.csv` to `data/uci296/`, and run:
+
+```
+python manage.py train_readmission
+```
+
+This is a separate 30-day readmission target, not a diagnosis or longitudinal diabetes progression model. The experiment excludes death and hospice dispositions, and splits by patient into train, validation, and test groups. The decision threshold is chosen on validation data only. The CSV and model artifact are not committed.
+
+On the original file (SHA256 0689e7ec031237dc63031b938805c48377748761a3b26acab621567afa24df97; seed 42; 99,343 encounters after exclusions), held-out accuracy was 0.729, recall 0.398, precision 0.179, ROC AUC 0.628 and AUPRC 0.194. Prevalence was 0.112, so the all-negative baseline achieves about 0.888 accuracy. Despite exceeding 70%, this is not an adequate clinical model and is presented as research only. The information available at discharge and population transportability must be evaluated before further use.
