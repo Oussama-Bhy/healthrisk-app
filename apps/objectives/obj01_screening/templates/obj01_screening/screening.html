@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Dépistage précoce : cœur et diabète{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{% static 'obj01/screening.css' %}">
+
+<h1>Dépistage précoce : cœur et diabète</h1>
+<p class="lead">Saisissez les mesures de la consultation. Vous obtenez un niveau de risque pour le cœur et pour le diabète, avec les facteurs qui pèsent le plus et une aide pour décider des examens.</p>
+<p class="sc-note"><strong>{{ disclaimer }}</strong></p>
+
+<ol class="sc-steps" aria-label="Parcours du médecin">
+  <li class="done"><span>1</span> Connexion</li><li class="current"><span>2</span> Dossier</li><li class="current"><span>3</span> Saisie contrôlée</li>
+  <li><span>4</span> Analyse</li><li><span>5</span> Résultat</li><li><span>6</span> Pourquoi ?</li><li><span>7</span> Décision</li><li><span>8</span> Suivi</li>
+</ol>
+
+{% if not trained %}<p class="errorlist" role="alert">{{ not_trained }}</p>{% endif %}
+
+{% if due %}
+<section class="sc-due" aria-label="Suivis à faire">
+  <h2>Suivis à faire</h2>
+  <ul>{% for e in due %}<li><a href="{% url 'obj01_screening:detail' e.pk %}">Dossier {{ e.reference|default:"sans référence" }}</a> : suivi prévu le {{ e.follow_up_date|date:"d/m/Y" }} ({{ e.get_decision_display }})</li>{% endfor %}</ul>
+</section>
+{% endif %}
+
+{% if form.non_field_errors %}<div class="errorlist" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+
+<form method="post" novalidate>
+  {% csrf_token %}
+  <fieldset class="sc-group">
+    <legend>Dossier</legend>
+    <div class="sc-q"><label for="{{ form.reference.id_for_label }}">{{ form.reference.label }}</label>{{ form.reference }}{% for e in form.reference.errors %}<span class="errorlist" role="alert">{{ e }}</span>{% endfor %}</div>
+    <p class="sc-note">Aucun nom ni identifiant officiel : utilisez un code que vous seul savez relier au patient.</p>
+  </fieldset>
+  <fieldset class="sc-group">
+    <legend>Mesures</legend>
+    {% for field in form.visible_fields %}{% if field.field.widget.input_type != "checkbox" and field.name != "reference" %}
+    <div class="sc-q">
+      <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+      {{ field }}
+      {% for e in field.errors %}<span class="errorlist" role="alert">{{ e }}</span>{% endfor %}
+    </div>
+    {% endif %}{% endfor %}
+  </fieldset>
+  <fieldset class="sc-group">
+    <legend>Antécédents et habitudes</legend>
+    {% for field in form.visible_fields %}{% if field.field.widget.input_type == "checkbox" %}
+    <div class="sc-q"><label>{{ field }} {{ field.label }}</label></div>
+    {% endif %}{% endfor %}
+  </fieldset>
+  <p><button type="submit" {% if not trained %}disabled{% endif %}>Analyser</button></p>
+</form>
+
+{% if recent %}
+<section>
+  <h2>Mes derniers dépistages</h2>
+  <table class="sc-table">
+    <thead><tr><th>Date</th><th>Dossier</th><th>Cœur</th><th>Diabète</th><th>Décision</th></tr></thead>
+    <tbody>{% for e in recent %}
+      <tr><td><a href="{% url 'obj01_screening:detail' e.pk %}">{{ e.created_at|date:"d/m/Y H:i" }}</a></td><td>{{ e.reference|default:"-" }}</td>
+          <td>{% if e.heart_percent is not None %}{{ e.heart_percent }} %{% else %}-{% endif %}</td>
+          <td>{% if e.diabetes_percent is not None %}{{ e.diabetes_percent }} %{% else %}-{% endif %}</td><td>{{ e.get_decision_display }}</td></tr>
+    {% endfor %}</tbody>
+  </table>
+</section>
+{% endif %}
+
+<details class="sc-about">
+  <summary>À propos de ces modèles et de leurs limites</summary>
+  {% for kind, art in artifacts.items %}{% if art %}
+  <p class="sc-note"><strong>{{ kind }}</strong> : {{ art.model_name }}, {{ art.rows }} lignes ({{ art.dataset }}). Validation croisée : AUC {{ art.metrics.roc_auc_mean }}, AUPRC {{ art.metrics.auprc_mean }}, rappel {{ art.metrics.recall_mean }}, précision {{ art.metrics.precision_mean }}. Test indépendant : AUC {{ art.metrics.test_roc_auc }}.</p>
+  {% endif %}{% endfor %}
+  <ul>{% for l in limits %}<li>{{ l }}</li>{% endfor %}</ul>
+</details>
+{% endblock %}
