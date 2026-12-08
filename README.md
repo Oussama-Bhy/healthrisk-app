@@ -25,6 +25,22 @@ python manage.py runserver
 
 Ouvrir http://127.0.0.1:8000. Lancer les tests : `python manage.py test`.
 
+## Démo en une commande
+
+Pour préparer une machine (objectifs 1, 3, 4, 9 et 10) :
+
+```bash
+python manage.py migrate
+python manage.py setup_demo
+```
+
+La commande télécharge ce qui peut l'être sans compte (D9, D8), entraîne les modèles qui manquent et crée un médecin
+(`docteur_demo`) et un patient (`patient_demo`) reliés l'un à l'autre. Elle affiche les mots de passe une seule fois
+(aléatoires, ou `--password`). Les fichiers qui demandent un compte (D1, Framingham, CDC, Kaggle no-show) sont
+indiqués comme manquants avec leur nom exact : placez-les dans `data/` et relancez. Options : `--skip-train`,
+`--skip-download`, `--skip-accounts`, `--retrain`, `--reset-passwords`. Elle refuse de tourner avec `DJANGO_DEBUG=0`
+(sauf `--force`) : les comptes de démonstration sont réservés à un poste local.
+
 ## Assistant IA local (branche `souha`)
 
 L'assistant fonctionne sans Ollama en **mode limité**, avec des réponses prédéfinies et des informations issues de sources. Pour utiliser le modèle conversationnel local en français et en anglais :
