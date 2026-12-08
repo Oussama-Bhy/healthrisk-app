@@ -31,6 +31,7 @@ INSTALLED_APPS = [
     "apps.core",
     "apps.patients",
     "apps.ml_engine",
+    "apps.journey",
 ] + OBJECTIVE_APPS
 
 MIDDLEWARE = [
@@ -72,7 +73,7 @@ DATABASES = {
 
 AUTH_USER_MODEL = "accounts.User"
 LOGIN_URL = "login"
-LOGIN_REDIRECT_URL = "dashboard"
+LOGIN_REDIRECT_URL = "journey_home"
 LOGOUT_REDIRECT_URL = "home"
 
 AUTH_PASSWORD_VALIDATORS = [

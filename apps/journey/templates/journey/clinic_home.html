@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Espace clinique{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'journey/journey.css' %}">{% endblock %}
+{% block content %}
+<div class="jr-head">
+  <h1>{% if is_doctor %}Dr {{ user.get_full_name|default:user.username }}{% else %}{{ user.get_full_name|default:user.username }}{% endif %}</h1>
+  <span class="jr-role">{% if is_doctor %}Espace médecin{% else %}Espace secrétariat{% endif %}</span>
+</div>
+<p class="lead">{% if is_doctor %}Vos rendez-vous et vos patients, avec le risque d'absence calculé à la réservation.{% else %}Tous les rendez-vous de la clinique, avec les rappels à passer en priorité.{% endif %}</p>
+
+<div class="jr-stats">
+  <div class="jr-stat"><div class="num">{{ today_count }}</div><div class="lbl">rendez-vous aujourd'hui</div></div>
+  <div class="jr-stat"><div class="num">{{ week_count }}</div><div class="lbl">sur les 7 prochains jours</div></div>
+  <div class="jr-stat {% if to_remind_total %}high{% endif %}"><div class="num">{{ to_remind_total }}</div><div class="lbl">rappels à passer</div></div>
+  <div class="jr-stat"><div class="num">{{ to_record }}</div><div class="lbl">résultats à renseigner</div></div>
+  {% if is_doctor %}
+  <div class="jr-stat {% if new_alerts %}high{% endif %}"><div class="num">{{ new_alerts }}</div><div class="lbl">alerte{{ new_alerts|pluralize }} de suivi</div></div>
+  {% endif %}
+</div>
+
+<h2>Rappels à passer en priorité</h2>
+{% if to_remind %}
+<table class="jr-table">
+  <thead><tr><th>Jour</th><th>Patient</th>{% if not is_doctor %}<th>Médecin</th>{% endif %}<th>Risque d'absence</th><th></th></tr></thead>
+  <tbody>
+  {% for a in to_remind %}
+  <tr class="{{ a.risk_level }}">
+    <td>{{ a.appointment_date|date:"D d/m" }}</td>
+    <td>{{ a.patient }}</td>
+    {% if not is_doctor %}<td>Dr {{ a.doctor.get_full_name|default:a.doctor.username }}</td>{% endif %}
+    <td><span class="chip {{ a.risk_level }}">{{ a.risk_label }} · {{ a.risk_percent }} %</span></td>
+    <td><a href="{% url 'obj10_no_show:appointment' a.pk %}">Ouvrir</a></td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="jr-note">Aucun rappel en attente sur les 7 prochains jours.</p>
+{% endif %}
+
+<h2>Aller à</h2>
+<div class="grid">
+  <article class="card"><h3>Agenda et risque d'absence</h3><p>Tous les rendez-vous, triés par risque.</p><p><a class="btn" href="{% url 'obj10_no_show:agenda' %}">Ouvrir l'agenda</a> <a href="{% url 'obj10_no_show:index' %}">Simuler un rendez-vous</a></p></article>
+  {% if is_doctor %}
+  <article class="card"><h3>Dépistage</h3><p>Risque cœur et diabète d'un patient en consultation.</p><p><a class="btn ghost" href="{% url 'obj01_screening:index' %}">Ouvrir</a></p></article>
+  <article class="card"><h3>Suivi à distance</h3><p>Alertes quand le risque d'un patient augmente.</p><p><a class="btn ghost" href="{% url 'obj04_remote_monitoring:index' %}">Ouvrir</a></p></article>
+  <article class="card"><h3>Suivi personnalisé</h3><p>{{ patients_followed }} patient{{ patients_followed|pluralize }} suivi{{ patients_followed|pluralize }}.</p><p><a class="btn ghost" href="{% url 'obj09_followup:index' %}">Ouvrir</a></p></article>
+  {% endif %}
+</div>
+{% endblock %}

@@ -141,3 +141,11 @@ d'équipe dans `CONTRIBUTING.md`.
 - Priorité au rappel (recall) : seuil réglé pour limiter les faux négatifs.
 - Protection des données : données de santé sensibles, pas de données réelles dans git.
 - Explicabilité : chaque prédiction affiche ses facteurs explicatifs.
+
+
+## Le parcours patient et clinique
+
+Deux sessions : le **patient** (auto-évaluation, prise de rendez-vous, suivi à distance) et la **clinique** (médecin, secrétaire :
+agenda avec risque d'absence, dépistage, suivi personnalisé). Le risque d'absence de l'objectif 10 est calculé à la réservation, avec
+l'historique du patient lu dans la base. Détail du scénario et des sources de chaque donnée : `apps/journey/README.md`.
+Après un `git pull`, lancer `python manage.py migrate` (nouveau rôle « secrétaire » et table des rendez-vous), puis `python manage.py setup_demo`.

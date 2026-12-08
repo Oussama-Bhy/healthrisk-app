@@ -32,3 +32,71 @@ class AppointmentForm(forms.Form):
         except ValueError as exc:
             raise forms.ValidationError(str(exc))
         return cleaned
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Patient side: booking an appointment (the history and the clinic data come from the database, not from the form)
+# ---------------------------------------------------------------------------------------------------------------
+from datetime import timedelta
+
+from django.contrib.auth import get_user_model
+from django.utils import timezone
+
+from .models import Appointment
+
+MAX_DAYS_AHEAD = 90
+
+
+class DoctorChoiceField(forms.ModelChoiceField):
+    def label_from_instance(self, user):
+        name = user.get_full_name() or user.username
+        return f"Dr {name}"
+
+
+class BookingForm(forms.Form):
+    doctor = DoctorChoiceField(queryset=get_user_model().objects.none(), label="Médecin", empty_label=None)
+    appointment_date = forms.DateField(label="Jour du rendez-vous",
+                                       widget=forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"}))
+    date_of_birth = forms.DateField(label="Votre date de naissance", required=False,
+                                    widget=forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"}),
+                                    help_text="Demandée une seule fois : elle sert à calculer votre âge.")
+
+    def __init__(self, *args, patient, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.patient = patient
+        doctors = get_user_model().objects.filter(role="doctor", is_active=True).order_by("last_name", "username")
+        self.fields["doctor"].queryset = doctors
+        if not self.is_bound:
+            first = patient.doctors.filter(is_active=True).first() or doctors.first()
+            if first:
+                self.fields["doctor"].initial = first.pk
+        if patient.date_of_birth:
+            del self.fields["date_of_birth"]
+        else:
+            self.fields["date_of_birth"].required = True
+
+    def clean_date_of_birth(self):
+        dob = self.cleaned_data["date_of_birth"]
+        today = timezone.localdate()
+        if dob >= today or (today - dob).days > 110 * 366:
+            raise forms.ValidationError("Date de naissance invalide.")
+        return dob
+
+    def clean_appointment_date(self):
+        day = self.cleaned_data["appointment_date"]
+        today = timezone.localdate()
+        if day < today:
+            raise forms.ValidationError("Choisissez un jour à partir d'aujourd'hui.")
+        if day > today + timedelta(days=MAX_DAYS_AHEAD):
+            raise forms.ValidationError(f"Les rendez-vous se prennent au plus {MAX_DAYS_AHEAD} jours à l'avance.")
+        if day.weekday() == 6:
+            raise forms.ValidationError("La clinique est fermée le dimanche.")
+        return day
+
+    def clean(self):
+        cleaned = super().clean()
+        doctor, day = cleaned.get("doctor"), cleaned.get("appointment_date")
+        if doctor and day and Appointment.objects.filter(
+                patient=self.patient, doctor=doctor, appointment_date=day, status__in=Appointment.OPEN).exists():
+            raise forms.ValidationError("Vous avez déjà un rendez-vous avec ce médecin ce jour-là.")
+        return cleaned

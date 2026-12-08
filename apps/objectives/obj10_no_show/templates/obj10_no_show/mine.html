@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Mes rendez-vous{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'journey/journey.css' %}">{% endblock %}
+{% block content %}
+<h1>Mes rendez-vous</h1>
+<p><a class="btn" href="{% url 'obj10_no_show:book' %}">Prendre un nouveau rendez-vous</a></p>
+
+<h2>À venir</h2>
+{% if upcoming %}
+<table class="jr-table">
+  <thead><tr><th>Jour</th><th>Médecin</th><th>Statut</th><th></th></tr></thead>
+  <tbody>{% for a in upcoming %}
+    <tr><td>{{ a.appointment_date|date:"l d F Y" }}</td><td>Dr {{ a.doctor.get_full_name|default:a.doctor.username }}</td><td>{{ a.get_status_display }}</td>
+      <td><form method="post" action="{% url 'obj10_no_show:cancel' a.pk %}">{% csrf_token %}<button class="ghost" type="submit">Annuler</button></form></td></tr>
+  {% endfor %}</tbody>
+</table>
+{% else %}<p class="jr-note">Aucun rendez-vous à venir.</p>{% endif %}
+
+{% if past %}
+<h2>Passés</h2>
+<table class="jr-table">
+  <thead><tr><th>Jour</th><th>Médecin</th><th>Statut</th></tr></thead>
+  <tbody>{% for a in past %}<tr class="done"><td>{{ a.appointment_date|date:"d/m/Y" }}</td><td>Dr {{ a.doctor.get_full_name|default:a.doctor.username }}</td><td>{{ a.get_status_display }}</td></tr>{% endfor %}</tbody>
+</table>
+{% endif %}
+{% endblock %}

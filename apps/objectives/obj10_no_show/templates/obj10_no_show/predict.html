@@ -4,6 +4,7 @@
 {% block content %}
 <link rel="stylesheet" href="{% static 'obj10/no_show.css' %}">
 
+<p class="eyebrow">Rendez-vous manqués</p>
 <h1>Risque d'absence à un rendez-vous</h1>
 <p class="lead">Saisissez les informations du rendez-vous au moment de la réservation. Vous obtenez un niveau de risque et l'action de rappel conseillée.</p>
 <p class="ns-note"><strong>{{ disclaimer }}</strong> Aucun nom ni identifiant de patient n'est demandé ni enregistré.</p>
@@ -14,20 +15,10 @@
 
 {% if form.non_field_errors %}<div class="errorlist" role="alert">{{ form.non_field_errors }}</div>{% endif %}
 
-{% if result %}
-<section class="ns-result {{ result.level }}" aria-live="polite">
-  <h2>{{ level.title }}</h2>
-  <p>{{ level.summary }}</p>
-  <p class="ns-score">Probabilité estimée d'absence : <strong>{{ result.percent }} %</strong> (moyenne de la clinique : {{ result.base_rate_percent }} %).</p>
-  {% if result.factors %}
-  <p><strong>Ce qui pèse le plus dans ce score :</strong></p>
-  <ul>{% for f in result.factors %}<li>{{ f.text }} ({% if f.points > 0 %}+{% endif %}{{ f.points }} points)</li>{% endfor %}</ul>
-  {% endif %}
-  <h3>Action conseillée</h3>
-  <ul>{% for a in level.actions %}<li>{{ a }}</li>{% endfor %}</ul>
-</section>
-{% endif %}
 
+
+<div class="ns-layout">
+<div class="ns-col-form">
 <form method="post" novalidate>
   {% csrf_token %}
   <fieldset class="ns-group">
@@ -48,6 +39,24 @@
   </fieldset>
   <p><button type="submit" {% if not trained %}disabled{% endif %}>Évaluer le risque</button></p>
 </form>
+</div>
+<aside class="ns-col-result">
+{% if result %}
+<section class="ns-result {{ result.level }}" aria-live="polite">
+  <h2>{{ level.title }}</h2>
+  <p>{{ level.summary }}</p>
+  <p class="ns-score">Probabilité estimée d'absence : <strong>{{ result.percent }} %</strong> (moyenne de la clinique : {{ result.base_rate_percent }} %).</p>
+  {% if result.factors %}
+  <p><strong>Ce qui pèse le plus dans ce score :</strong></p>
+  <ul>{% for f in result.factors %}<li>{{ f.text }} ({% if f.points > 0 %}+{% endif %}{{ f.points }} points)</li>{% endfor %}</ul>
+  {% endif %}
+  <h3>Action conseillée</h3>
+  <ul>{% for a in level.actions %}<li>{{ a }}</li>{% endfor %}</ul>
+</section>
+{% endif %}
+{% if not result %}<p class="ns-note ns-placeholder">Le résultat s'affichera ici après l'évaluation.</p>{% endif %}
+</aside>
+</div>
 
 <details class="ns-about">
   <summary>À propos de ce modèle et de ses limites</summary>

@@ -1,11 +1,54 @@
 {% extends "base.html" %}
 {% block title %}Connexion{% endblock %}
 {% block content %}
-<h1>Se connecter</h1>
-<form method="post" class="stack">
-  {% csrf_token %}
-  {{ form.as_p }}
-  <button type="submit">Se connecter</button>
-</form>
-<p>Pas de compte ? <a href="{% url 'register' %}">Créer un compte</a></p>
+<section class="auth">
+  <div class="auth-card">
+    <p class="eyebrow">Espace patient et clinique</p>
+    <h1>Bon retour</h1>
+    <p class="lead">Connectez-vous pour retrouver vos rendez-vous et votre suivi.</p>
+
+    {% if form.non_field_errors %}
+    <div class="auth-error" role="alert">{{ form.non_field_errors.0 }}</div>
+    {% endif %}
+    {% if next and not form.non_field_errors %}
+    <p class="auth-info">Connectez-vous pour accéder à cette page.</p>
+    {% endif %}
+
+    <form method="post" class="auth-form" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ next }}">
+      <div class="field">
+        <label for="{{ form.username.id_for_label }}">Identifiant</label>
+        {{ form.username }}
+      </div>
+      <div class="field">
+        <label for="{{ form.password.id_for_label }}">Mot de passe</label>
+        <div class="pw">
+          {{ form.password }}
+          <button type="button" class="pw-toggle" aria-controls="{{ form.password.id_for_label }}" aria-pressed="false">Afficher</button>
+        </div>
+      </div>
+      <button type="submit" class="auth-submit">Se connecter</button>
+    </form>
+    <p class="auth-alt">Pas encore de compte ? <a href="{% url 'register' %}">Créer un compte</a></p>
+  </div>
+  <aside class="auth-side" aria-label="Présentation">
+    <h2>Un seul espace pour le soin</h2>
+    <ul>
+      <li><strong>Patients</strong> : évaluez vos symptômes, prenez rendez-vous, suivez vos mesures.</li>
+      <li><strong>Médecins et secrétariat</strong> : agenda, rappels ciblés, dépistage et suivi personnalisé.</li>
+    </ul>
+    <p class="auth-note">Les outils aident à décider, ils ne remplacent jamais un avis médical.</p>
+  </aside>
+</section>
+<script>
+(function () {
+  var b = document.querySelector(".pw-toggle"); if (!b) return;
+  var i = document.getElementById(b.getAttribute("aria-controls"));
+  b.addEventListener("click", function () {
+    var show = i.type === "password"; i.type = show ? "text" : "password";
+    b.textContent = show ? "Masquer" : "Afficher"; b.setAttribute("aria-pressed", show);
+  });
+})();
+</script>
 {% endblock %}

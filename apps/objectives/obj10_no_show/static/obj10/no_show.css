@@ -11,3 +11,9 @@ fieldset.ns-group legend { font-weight: 700; padding: 0 .4rem; }
 .ns-result.low h2 { color: var(--low); } .ns-result.moderate h2 { color: var(--moderate); } .ns-result.high h2 { color: var(--high); }
 .ns-score { color: var(--muted); }
 .ns-about { margin: 1.5rem 0; }
+
+/* Mise en page à deux colonnes : formulaire à gauche, résultat à droite (design « Nuit clinique ») */
+.ns-layout { display: grid; gap: 1.5rem; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: start; margin-top: 1rem; }
+.ns-col-result { position: sticky; top: 1rem; }
+.ns-placeholder { border: 1px dashed var(--line-strong); border-radius: var(--radius); padding: 1.2rem; text-align: center; }
+@media (max-width: 52rem) { .ns-layout { grid-template-columns: 1fr; } .ns-col-result { position: static; } }
