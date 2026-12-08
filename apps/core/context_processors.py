@@ -1,5 +1,5 @@
-from .objectives_catalog import OBJECTIVES
+from .objectives_catalog import ACTIVE_OBJECTIVES
 
 
 def objectives_nav(request):
-    return {"OBJECTIVES": OBJECTIVES}
+    return {"OBJECTIVES": ACTIVE_OBJECTIVES}

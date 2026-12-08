@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Objectifs{% endblock %}
 {% block content %}
-<h1>Les 9 objectifs du projet</h1>
+<h1>Les {{ objectives|length }} objectifs du projet</h1>
 <p class="lead">Chaque objectif a son module dans <code>apps/objectives/</code>. Les objectifs recommandés sont marqués.</p>
 <div class="grid">
   {% for o in objectives %}

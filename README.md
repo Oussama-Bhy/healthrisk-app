@@ -77,7 +77,7 @@ apps/
     predictor.py             predict_risk(), what_if(), explain()
     artifacts/               modèles entraînés (.joblib, non versionnés)
     management/commands/     train_baseline
-  core/                    accueil, tableau de bord, catalogue des 9 objectifs
+  core/                    accueil, tableau de bord, catalogue des objectifs
   objectives/
     obj01_screening/ ... obj09_followup/    un module par objectif
 templates/  static/  data/
@@ -113,19 +113,24 @@ predict_risk("diabetes", {"age": 52, "bmi": 31, "glucose": 140})
 API JSON (utilisateur connecté) : `POST /ml/api/predict/<maladie>/` avec un corps JSON.
 Maladies disponibles : `diabetes` (D9), `heart` (D1), `kidney` (démo, pas de dataset). Pour en ajouter, modifier `features.py`.
 
-## Les 9 objectifs
+## Les objectifs
 
-| N° | Module | Recommandé |
-|----|--------|-----------|
-| 1 | `obj01_screening` : dépistage en médecine générale | oui |
-| 2 | `obj02_triage` : priorisation aux urgences | |
-| 3 | `obj03_self_assessment` : auto-évaluation du risque | oui |
-| 4 | `obj04_remote_monitoring` : suivi à distance (diabète) | oui |
-| 5 | `obj05_exams` : aide à la décision pour les examens | |
-| 6 | `obj06_skin` : pré-analyse des lésions de la peau | |
-| 7 | `obj07_prevention` : campagnes de prévention | |
-| 8 | `obj08_insurance` : programmes pour assurances | |
-| 9 | `obj09_followup` : suivi personnalisé du risque | oui |
+Le site n'affiche que les objectifs de notre groupe (`"active": True` dans `apps/core/objectives_catalog.py`). Les autres
+restent dans le catalogue, car chaque module s'y cherche par son numéro, mais ils sont masqués et appartiennent à d'autres
+groupes.
+
+| N° | Module | Recommandé | Affiché |
+|----|--------|-----------|---------|
+| 1 | `obj01_screening` : dépistage précoce en médecine générale (cœur et diabète) | oui | oui |
+| 2 | `obj02_triage` : priorisation aux urgences | | non |
+| 3 | `obj03_self_assessment` : auto-évaluation du risque | oui | oui |
+| 4 | `obj04_remote_monitoring` : suivi à distance (diabète) | oui | oui |
+| 5 | `obj05_exams` : aide à la décision pour les examens | | non |
+| 6 | `obj06_skin` : pré-analyse des lésions de la peau | | non |
+| 7 | `obj07_prevention` : campagnes de prévention | | non |
+| 8 | `obj08_insurance` : programmes pour assurances | | non |
+| 9 | `obj09_followup` : suivi personnalisé du risque | oui | oui |
+| 10 | `obj10_no_show` : prédiction des rendez-vous manqués | oui | oui |
 
 Remplissez le propriétaire dans le `README.md` de votre module. Détails du travail
 d'équipe dans `CONTRIBUTING.md`.
