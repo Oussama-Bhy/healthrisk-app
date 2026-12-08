@@ -28,7 +28,8 @@ class CatalogueTests(TestCase):
             self.assertContains(response, self.title(n))
         for n in OTHERS:
             self.assertNotContains(response, self.title(n))
-        self.assertContains(response, "Les 5 objectifs du projet")
+        self.assertContains(response, "Nos outils")
+        self.assertNotContains(response, "Objectif ")
 
     def test_home_page_recommends_only_active_objectives(self):
         response = self.client.get(reverse("home"))

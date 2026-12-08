@@ -4,7 +4,7 @@
 .sc-steps li { display: flex; align-items: center; gap: .35rem; padding: .25rem .6rem; border: 1px solid var(--line); border-radius: 999px; font-size: .88rem; color: var(--muted); background: var(--surface); }
 .sc-steps li span { display: inline-grid; place-items: center; width: 1.4rem; height: 1.4rem; border-radius: 50%; border: 1px solid var(--line); font-weight: 700; font-size: .8rem; }
 .sc-steps li.done { color: var(--ink); }
-.sc-steps li.done span { background: var(--low); color: #fff; border-color: var(--low); }
+.sc-steps li.done span { background: var(--low); color: var(--on-brand); border-color: var(--low); }
 .sc-steps li.current { color: var(--ink); font-weight: 700; border-color: var(--ink); }
 fieldset.sc-group, section.sc-group { border: 1px solid var(--line); border-radius: 6px; background: var(--surface); margin: 1.2rem 0; padding: .6rem 1.1rem 1rem; }
 fieldset.sc-group legend { font-weight: 700; padding: 0 .4rem; }

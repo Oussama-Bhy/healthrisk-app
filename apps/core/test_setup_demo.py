@@ -43,6 +43,19 @@ class SetupDemoTests(TestCase):
         self.assertIn(doctor, Patient.objects.get(user=patient).doctors.all())
         self.assertIn("patient_demo", out)
 
+    def test_demo_clinic_has_a_secretary_and_a_seeded_agenda(self):
+        from apps.objectives.obj10_no_show.models import Appointment
+        self.run_command("--skip-train", "--skip-download", "--password", "Demo-pass-2026")
+        self.assertEqual(User.objects.get(username="secretaire_demo").role, "secretary")
+        demo = Patient.objects.get(user__username="patient_demo")
+        self.assertEqual(demo.appointments.filter(status="missed").count(), 1)
+        self.assertEqual(demo.appointments.filter(status="booked").count(), 1)
+        total = Appointment.objects.count()
+        self.assertGreaterEqual(total, 9)
+        self.assertFalse(User.objects.get(username="amina_demo").has_usable_password())
+        self.run_command("--skip-train", "--skip-download")
+        self.assertEqual(Appointment.objects.count(), total)    # seeded once only
+
     def test_second_run_changes_nothing_and_keeps_passwords(self):
         self.run_command("--skip-train", "--skip-download", "--password", "Demo-pass-2026")
         out = self.run_command("--skip-train", "--skip-download", "--password", "Other-pass-2026")

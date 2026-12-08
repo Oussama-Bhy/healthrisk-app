@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Agenda et risque d'absence{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'journey/journey.css' %}">{% endblock %}
+{% block content %}
+<h1>Agenda et risque d'absence</h1>
+<p class="lead">Le risque est calculé quand le patient réserve, à partir de son délai, de son âge et de son historique dans la clinique. <strong>Il sert à choisir qui rappeler, jamais à refuser ou déplacer un patient.</strong></p>
+
+<nav class="jr-tabs" aria-label="Période">
+  {% for key, label, n in periods %}<a href="?period={{ key }}{% if sort %}&sort={{ sort }}{% endif %}" {% if key == period %}aria-current="true"{% endif %}>{{ label }} ({{ n }})</a>{% endfor %}
+  <a href="?period={{ period }}{% if sort != 'risk' %}&sort=risk{% endif %}">{% if sort == "risk" %}Trier par jour{% else %}Trier par risque{% endif %}</a>
+</nav>
+<p class="jr-note">{{ appointments|length }} rendez-vous · <strong>{{ to_remind }}</strong> rappel{{ to_remind|pluralize }} à passer.</p>
+
+{% if appointments %}
+<table class="jr-table">
+  <thead><tr><th>Jour</th><th>Patient</th><th>Médecin</th><th>Risque d'absence</th><th>Rappel</th><th>Statut</th><th></th></tr></thead>
+  <tbody>
+  {% for a in appointments %}
+  <tr class="{% if a.is_open %}{{ a.risk_level }}{% else %}done{% endif %}">
+    <td>{{ a.appointment_date|date:"D d/m" }}</td>
+    <td>{{ a.patient }}</td>
+    <td>Dr {{ a.doctor.get_full_name|default:a.doctor.username }}</td>
+    <td>{% if a.risk_level %}<span class="chip {{ a.risk_level }}">{{ a.risk_label }} · {{ a.risk_percent }} %</span>{% else %}<span class="chip none">non calculé</span>{% endif %}</td>
+    <td>{% if a.reminder_done %}fait{% elif a.needs_reminder %}<strong>à faire</strong>{% else %}-{% endif %}</td>
+    <td>{{ a.get_status_display }}</td>
+    <td><a href="{% url 'obj10_no_show:appointment' a.pk %}">Ouvrir</a></td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="jr-note">Aucun rendez-vous pour cette période.</p>
+{% endif %}
+{% endblock %}

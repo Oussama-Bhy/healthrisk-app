@@ -24,6 +24,16 @@
   <p class="sa-score">Score indicatif : {{ percent }} %.
     {% if result.source == "heuristic" %}Mode démonstration : aucun modèle entraîné pour ce questionnaire.{% endif %}</p>
   {% if saved %}<p>Résultat ajouté à votre historique.</p>{% endif %}
+  {% if result.risk_level != "low" %}
+  <p class="sa-note"><strong>Étape suivante :</strong>
+    {% if can_save %}
+      <a class="btn" href="{% url 'obj10_no_show:book' %}">Prendre rendez-vous avec un médecin</a>
+      {% if not saved %}Cochez « Ajouter ce résultat à mon historique » avant de valider pour que le médecin le voie.{% endif %}
+    {% else %}
+      <a href="{% url 'login' %}?next={% url 'obj03_self_assessment:index' %}">Connectez-vous</a> avec un compte patient pour prendre rendez-vous.
+    {% endif %}
+  </p>
+  {% endif %}
   <details>
     <summary>À propos de ce résultat</summary>
     {% if result.model_info %}
@@ -72,7 +82,7 @@
   </fieldset>
 
   {% if can_save %}
-  <p><label><input type="checkbox" name="save" value="1" {% if answers.save %}checked{% endif %}> Ajouter ce résultat à mon historique</label></p>
+  <p><label><input type="checkbox" name="save" value="1" {% if answers.save or not answers %}checked{% endif %}> Ajouter ce résultat à mon historique</label></p>
   {% endif %}
   <p><button type="submit">Voir mon niveau de risque</button></p>
 </form>

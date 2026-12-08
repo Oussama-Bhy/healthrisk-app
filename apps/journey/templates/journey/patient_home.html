@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Mon espace patient{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'journey/journey.css' %}">{% endblock %}
+{% block content %}
+<div class="jr-head">
+  <h1>Bonjour {{ user.first_name|default:user.username }}</h1>
+  <span class="jr-role">Espace patient</span>
+</div>
+<p class="lead">Votre parcours : vous évaluez vos symptômes, vous prenez rendez-vous si besoin, puis votre médecin vous suit à distance.</p>
+
+<ol class="jr-steps">
+  <li class="jr-step {% if assessment %}done{% else %}todo{% endif %}">
+    <h3>Auto-évaluation</h3>
+    {% if assessment %}
+      <p>Dernier résultat : <strong>{{ assessment_title }}</strong> le {{ assessment.created_at|date:"d/m/Y" }}.</p>
+      <a class="btn" href="{% url 'obj03_self_assessment:index' %}">Refaire le questionnaire</a>
+    {% else %}
+      <p>Répondez à quelques questions sur vos symptômes pour savoir si vous devez voir un médecin.</p>
+      <a class="btn" href="{% url 'obj03_self_assessment:index' %}">Commencer</a>
+    {% endif %}
+  </li>
+  <li class="jr-step {% if next_appointment %}done{% elif assessment %}todo{% endif %}">
+    <h3>Rendez-vous</h3>
+    {% if next_appointment %}
+      <p>Prochain rendez-vous : <strong>{{ next_appointment.appointment_date|date:"l d F Y" }}</strong> avec Dr {{ next_appointment.doctor.get_full_name|default:next_appointment.doctor.username }}.</p>
+      <a class="btn ghost" href="{% url 'obj10_no_show:mine' %}">Mes rendez-vous</a>
+    {% else %}
+      <p>Choisissez un médecin et un jour. Le médecin recevra votre rendez-vous et votre résultat d'auto-évaluation.</p>
+      <a class="btn" href="{% url 'obj10_no_show:book' %}">Prendre rendez-vous</a>
+    {% endif %}
+  </li>
+  <li class="jr-step">
+    <h3>Consultation</h3>
+    <p>Votre médecin évalue votre risque cœur et diabète, vous donne des conseils ciblés et simule l'effet d'un changement d'habitude.</p>
+    {% if doctors %}<p>Votre médecin : {% for d in doctors %}Dr {{ d.get_full_name|default:d.username }}{% if not forloop.last %}, {% endif %}{% endfor %}.</p>{% endif %}
+    <a class="btn ghost" href="{% url 'obj09_followup:index' %}">Mon suivi personnalisé</a>
+  </li>
+  <li class="jr-step {% if measurements %}done{% endif %}">
+    <h3>Suivi à distance</h3>
+    <p>Saisissez vos mesures (glycémie, tension, poids). Votre médecin est prévenu si votre risque augmente.</p>
+    {% if new_alerts %}<p><span class="chip high">{{ new_alerts }} alerte{{ new_alerts|pluralize }}</span></p>{% endif %}
+    {% if unread_messages %}<p><span class="chip moderate">{{ unread_messages }} message{{ unread_messages|pluralize }} de votre médecin</span></p>{% endif %}
+    <a class="btn ghost" href="{% url 'obj04_remote_monitoring:index' %}">Ouvrir mon suivi</a>
+  </li>
+</ol>
+{% endblock %}

@@ -9,7 +9,7 @@ which file is missing and where to put it. CSV files and trained models are git-
 Demo accounts are for a local machine only: the command refuses to run with DEBUG off unless --force is given.
 """
 import secrets
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 from django.conf import settings
@@ -21,11 +21,15 @@ from apps.ml_engine.datasets import DATASETS
 from apps.objectives.obj01_screening import data as screening_data
 from apps.objectives.obj01_screening import modeling as screening_modeling
 from apps.objectives.obj10_no_show import modeling as no_show_modeling
+from apps.objectives.obj10_no_show.models import Appointment
+from apps.objectives.obj10_no_show.service import age_on, score_booking
 from apps.patients.models import Patient
+from django.utils import timezone
 
 DATA_DIR = Path(settings.BASE_DIR) / "data"
 DOCTOR_USERNAME = "docteur_demo"
 PATIENT_USERNAME = "patient_demo"
+SECRETARY_USERNAME = "secretaire_demo"
 
 
 def _baseline_job(disease, label, used_by, manual_hint=None):
@@ -119,7 +123,8 @@ class Command(BaseCommand):
         password = opts["password"] or secrets.token_urlsafe(9)
         notes = []
         users = {}
-        for username, role, first, last in ((DOCTOR_USERNAME, "doctor", "Démo", "Médecin"), (PATIENT_USERNAME, "patient", "Démo", "Patient")):
+        for username, role, first, last in ((DOCTOR_USERNAME, "doctor", "Démo", "Médecin"), (PATIENT_USERNAME, "patient", "Démo", "Patient"),
+                                            (SECRETARY_USERNAME, "secretary", "Démo", "Secrétaire")):
             user, created = User.objects.get_or_create(username=username, defaults={"role": role, "first_name": first, "last_name": last})
             if created or opts["reset_passwords"]:
                 user.set_password(password)
@@ -137,7 +142,58 @@ class Command(BaseCommand):
             patient.sex = Patient.Sex.FEMALE
         patient.save()
         patient.doctors.add(users[DOCTOR_USERNAME])
+        seeded = self._seed_appointments(users[DOCTOR_USERNAME], patient)
+        if seeded:
+            notes.append(f"{seeded} rendez-vous de démonstration créés (historique de {PATIENT_USERNAME} et agenda du médecin).")
         return {"passwords": shown, "notes": notes}
+
+    # ------------------------------------------------------------ appointments
+    def _seed_appointments(self, doctor, demo_patient):
+        """Give the demo clinic an agenda: a history for patient_demo (so the no-show model reads a real history from the
+        database) and three other patients with different risks. Runs once: nothing is added if patient_demo already
+        has appointments. The extra patients have no usable password (they cannot log in)."""
+        if demo_patient.appointments.exists():
+            return 0
+        User = get_user_model()
+        today = timezone.localdate()
+
+        def workday(offset):
+            day = today + timedelta(days=offset)
+            return day + timedelta(days=1) if day.weekday() == 6 else day
+
+        S = Appointment.Status
+        plan = [
+            # (patient, date of birth, [(offset in days, status)], upcoming offset)
+            (demo_patient, None, [(-75, S.ATTENDED), (-50, S.ATTENDED), (-30, S.MISSED), (-12, S.ATTENDED)], 9),
+        ]
+        extras = [("amina_demo", "Amina", "B.", date(2001, 3, 9), [(-40, S.MISSED), (-20, S.MISSED), (-9, S.ATTENDED)], 24),
+                  ("karim_demo", "Karim", "T.", date(1952, 11, 2), [], 2),
+                  ("sonia_demo", "Sonia", "M.", date(1989, 7, 21), [(-60, S.ATTENDED), (-33, S.ATTENDED)], 13)]
+        for username, first, last, dob, past, upcoming in extras:
+            user, created = User.objects.get_or_create(username=username, defaults={"role": "patient", "first_name": first, "last_name": last})
+            if created:
+                user.set_unusable_password()
+                user.save()
+            patient, _ = Patient.objects.get_or_create(user=user)
+            patient.date_of_birth = patient.date_of_birth or dob
+            patient.save()
+            patient.doctors.add(doctor)
+            plan.append((patient, dob, past, upcoming))
+        created_count = 0
+        for patient, _dob, past, upcoming in plan:
+            for offset, status in past:
+                Appointment.objects.create(patient=patient, doctor=doctor, appointment_date=workday(offset), status=status,
+                                           booked_at=timezone.now() + timedelta(days=offset - 7))
+                created_count += 1
+            day = workday(upcoming)
+            scored = score_booking(patient, day, age_on(patient.date_of_birth, today))
+            result = scored["result"]
+            Appointment.objects.create(
+                patient=patient, doctor=doctor, appointment_date=day, inputs=scored["row"], model_name=scored["model_name"],
+                risk_score=result["score"] if result else None, risk_level=result["level"] if result else "",
+                factors=result["factors"] if result else [])
+            created_count += 1
+        return created_count
 
     # ----------------------------------------------------------------- summary
     def _summary(self, report, credentials):
@@ -153,14 +209,15 @@ class Command(BaseCommand):
                 self.stdout.write(f"  {username} / {pwd}")
             for note in credentials["notes"]:
                 self.stdout.write(self.style.WARNING(f"  {note}"))
-            self.stdout.write(f"  {PATIENT_USERNAME} est suivi par {DOCTOR_USERNAME}.")
+            self.stdout.write(f"  {PATIENT_USERNAME} est suivi par {DOCTOR_USERNAME}. {SECRETARY_USERNAME} voit l'agenda de toute la clinique.")
         self.stdout.write("\n" + self.style.MIGRATE_HEADING("Pistes de démonstration (python manage.py runserver)"))
         for line in (
             "Objectif 1 : /objectives/screening/ (compte médecin)",
             "Objectif 3 : /objectives/self-assessment/ (public)",
             "Objectif 4 : /objectives/remote-monitoring/ (patient : deux mesures, la 2e plus haute ; médecin : l'alerte)",
             "Objectif 9 : /objectives/followup/ (compte médecin)",
-            "Objectif 10 : /objectives/no-show/ (tout compte connecté)",
+            "Objectif 10 : /objectives/no-show/ (simulateur) ; rendez-vous : /objectives/no-show/book/ (patient), /objectives/no-show/agenda/ (médecin, secrétaire)",
+            "Parcours complet : /espace/ (page d'accueil différente pour le patient, le médecin et la secrétaire)",
         ):
             self.stdout.write(f"  {line}")
         if any(status in ("missing", "failed") for _, _, status, _ in report):

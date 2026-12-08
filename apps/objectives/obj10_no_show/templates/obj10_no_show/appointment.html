@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Rendez-vous de {{ appointment.patient }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'journey/journey.css' %}">{% endblock %}
+{% block content %}
+<p><a href="{% url 'obj10_no_show:agenda' %}">&larr; Agenda</a></p>
+<div class="jr-head">
+  <h1>{{ appointment.patient }}</h1>
+  <span class="chip muted">{{ appointment.get_status_display }}</span>
+</div>
+<p class="lead">{{ appointment.appointment_date|date:"l d F Y" }} · Dr {{ appointment.doctor.get_full_name|default:appointment.doctor.username }} · réservé le {{ appointment.booked_at|date:"d/m/Y à H\hi" }}.</p>
+
+<section class="jr-panel jr-risk {{ appointment.risk_level }}" aria-labelledby="risk-title">
+  <h2 id="risk-title">Risque d'absence</h2>
+  {% if appointment.risk_level %}
+    <p><span class="chip {{ appointment.risk_level }}">{{ level.title }}</span> Probabilité estimée : <strong>{{ appointment.risk_percent }} %</strong>.</p>
+    <p class="jr-note">{{ level.summary }}</p>
+    {% if appointment.factors %}
+    <p><strong>Ce qui pèse le plus :</strong></p>
+    <ul>{% for f in appointment.factors %}<li>{{ f.text }} ({% if f.points > 0 %}+{% endif %}{{ f.points }} points)</li>{% endfor %}</ul>
+    {% endif %}
+    <p><strong>Action conseillée</strong></p>
+    <ul>{% for act in level.actions %}<li>{{ act }}</li>{% endfor %}</ul>
+    <p class="jr-note">Calculé à la réservation avec : délai {{ history.lead_days|floatformat:0 }} jour(s), âge {{ history.age|floatformat:0 }} ans, {{ history.prev_appts|floatformat:0 }} rendez-vous précédent(s) dont {{ history.prev_noshows|floatformat:0 }} manqué(s) (lus dans la base de la clinique), {{ history.pending_other|floatformat:0 }} autre(s) rendez-vous à venir. Modèle : {{ appointment.model_name }}.</p>
+  {% else %}
+    <p class="jr-note">Aucun modèle n'était entraîné à la réservation. Lancez « python manage.py train_no_show ».</p>
+  {% endif %}
+</section>
+
+{% if appointment.is_open %}
+<section class="jr-panel" aria-labelledby="remind-title">
+  <h2 id="remind-title">Rappel</h2>
+  <form method="post" class="jr-form">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="reminder">
+    <div class="row"><label for="note">Note (ex. « patient joint, confirme »)</label><input id="note" type="text" name="note" maxlength="500" value="{{ appointment.note }}"></div>
+    <div class="row"><label><input type="checkbox" name="reminder_done" value="1" {% if appointment.reminder_done %}checked{% endif %}> Rappel effectué</label><button type="submit">Enregistrer</button></div>
+  </form>
+</section>
+{% endif %}
+
+<section class="jr-panel" aria-labelledby="status-title">
+  <h2 id="status-title">Statut</h2>
+  {% if appointment.is_open %}
+  <div class="jr-actions">
+    {% if appointment.status == "booked" %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="confirm"><button type="submit">Confirmer</button></form>{% endif %}
+    {% if appointment.appointment_date <= today %}
+    <form method="post">{% csrf_token %}<input type="hidden" name="action" value="attended"><button class="ghost" type="submit">Le patient est venu</button></form>
+    <form method="post">{% csrf_token %}<input type="hidden" name="action" value="missed"><button class="ghost" type="submit">Le patient est absent</button></form>
+    {% endif %}
+    <form method="post">{% csrf_token %}<input type="hidden" name="action" value="cancel"><button class="danger" type="submit">Annuler</button></form>
+  </div>
+  <p class="jr-note">Le résultat (venu ou absent) entre dans l'historique du patient : il sert au calcul du risque de son prochain rendez-vous.</p>
+  {% else %}
+  <p>{{ appointment.get_status_display }}{% if appointment.note %} · {{ appointment.note }}{% endif %}</p>
+  {% endif %}
+</section>
+
+{% if medical %}
+<section class="jr-panel" aria-labelledby="med-title">
+  <h2 id="med-title">Dossier du patient</h2>
+  {% if assessment %}
+    <p><strong>Auto-évaluation du diabète</strong> ({{ assessment.created_at|date:"d/m/Y" }}) : risque {{ assessment.risk_level }}, score {% widthratio assessment.probability 1 100 %} %.</p>
+  {% else %}
+    <p class="jr-note">Aucune auto-évaluation jointe.</p>
+  {% endif %}
+  <div class="jr-actions">
+    {% if followed %}
+      <a class="btn" href="{% url 'obj09_followup:patient' appointment.patient.pk %}">Suivi personnalisé</a>
+    {% endif %}
+    <a class="btn ghost" href="{% url 'obj01_screening:index' %}">Dépistage en consultation</a>
+    <a class="btn ghost" href="{% url 'obj04_remote_monitoring:index' %}">Alertes de suivi</a>
+  </div>
+</section>
+{% else %}
+<p class="jr-note">Le contenu médical du patient n'est visible que par son médecin.</p>
+{% endif %}
+{% endblock %}

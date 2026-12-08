@@ -49,7 +49,7 @@ OBJECTIVES = [
     {"n": 10, "slug": "no-show", "app": "obj10_no_show", "recommended": True, "active": True,
      "title": "Prédiction des rendez-vous manqués",
      "summary": "Estime à la prise de rendez-vous le risque d'absence pour envoyer un rappel en priorité. Jamais pour refuser un patient.",
-     "users": "Secrétariat et gestionnaires de clinique", "datasets": "Kaggle Medical Appointment No Shows (hors article)"},
+     "users": "Patients (prise de rendez-vous), secrétariat et médecins", "datasets": "Kaggle Medical Appointment No Shows (hors article)"},
 ]
 
 

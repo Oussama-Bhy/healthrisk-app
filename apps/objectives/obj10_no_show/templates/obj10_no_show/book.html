@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Prendre rendez-vous{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'journey/journey.css' %}">{% endblock %}
+{% block content %}
+<h1>Prendre rendez-vous</h1>
+<p class="lead">Choisissez votre médecin et le jour qui vous convient. Le médecin recevra votre rendez-vous{% if assessment %} avec le résultat de votre auto-évaluation{% endif %}.</p>
+
+{% if assessment %}
+<p class="jr-note"><strong>Joint au rendez-vous :</strong> votre auto-évaluation du {{ assessment.created_at|date:"d/m/Y" }}.</p>
+{% else %}
+<p class="jr-note">Vous n'avez pas encore fait l'auto-évaluation, ou elle date de plus de deux mois. <a href="{% url 'obj03_self_assessment:index' %}">Faire l'auto-évaluation</a> (cochez « Ajouter à mon historique » pour que le médecin la voie).</p>
+{% endif %}
+
+{% if form.non_field_errors %}<div class="errorlist" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+<form method="post" class="jr-panel jr-form" novalidate>
+  {% csrf_token %}
+  {% for field in form %}
+  <div class="row">
+    <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.help_text %}<span class="helptext">{{ field.help_text }}</span>{% endif %}</label>
+    <span>{{ field }}{% for e in field.errors %}<span class="errorlist" role="alert">{{ e }}</span>{% endfor %}</span>
+  </div>
+  {% endfor %}
+  <p><button type="submit">Réserver</button> <a href="{% url 'journey_home' %}">Annuler</a></p>
+</form>
+<p class="jr-note">Les rendez-vous se prennent du lundi au samedi, jusqu'à 90 jours à l'avance.</p>
+{% endblock %}
