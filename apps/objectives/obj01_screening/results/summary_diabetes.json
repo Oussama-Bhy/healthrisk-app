@@ -1,0 +1,31 @@
+{
+  "kind": "diabetes",
+  "info": {
+    "dataset": "CDC Diabetes Health Indicators (BRFSS 2015)",
+    "rows": 60000,
+    "rows_raw": 253680,
+    "positive_rate": 0.1379,
+    "subsampled": true
+  },
+  "deployed": "Stacking (RF + HGB + LR, méta-régression logistique)",
+  "threshold": 0.12769726247987118,
+  "recall_target": 0.8,
+  "best_by_auprc": "Stacking (RF + HGB + LR, méta-régression logistique)",
+  "simplest_within_1std": "Gradient Boosting (HGB)",
+  "test_ci": {
+    "roc_auc": [
+      0.793,
+      0.813
+    ],
+    "recall": [
+      0.775,
+      0.813
+    ],
+    "precision": [
+      0.26,
+      0.286
+    ]
+  },
+  "delta_auc_vs_reference": 0.0253,
+  "delta_auprc_vs_reference": 0.0548
+}

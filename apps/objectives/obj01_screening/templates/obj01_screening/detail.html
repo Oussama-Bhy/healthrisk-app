@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Résultat du dépistage{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{% static 'obj01/screening.css' %}">
+
+<h1>Résultat du dépistage{% if evaluation.reference %} : dossier {{ evaluation.reference }}{% endif %}</h1>
+<p class="sc-note">Saisi le {{ evaluation.created_at|date:"d/m/Y à H:i" }}. <strong>{{ disclaimer }}</strong></p>
+
+<ol class="sc-steps" aria-label="Parcours du médecin">
+  <li class="done"><span>1</span> Connexion</li><li class="done"><span>2</span> Dossier</li><li class="done"><span>3</span> Saisie contrôlée</li>
+  <li class="done"><span>4</span> Analyse</li><li class="current"><span>5</span> Résultat</li><li class="current"><span>6</span> Pourquoi ?</li>
+  <li {% if evaluation.decision != "pending" %}class="done"{% else %}class="current"{% endif %}><span>7</span> Décision</li>
+  <li {% if evaluation.follow_up_date %}class="done"{% endif %}><span>8</span> Suivi</li>
+</ol>
+
+{% for w in warnings %}<p class="sc-warn" role="note">{{ w }}</p>{% endfor %}
+
+{% for b in blocks %}
+<section class="sc-result {{ b.level }}" aria-live="polite">
+  <h2>{{ b.title }} : {{ b.info.title }}</h2>
+  <p>{{ b.info.summary }}</p>
+  <p class="sc-score">Probabilité estimée : <strong>{{ b.percent }} %</strong>{% if b.base_rate_percent %} (moyenne du jeu d'entraînement : {{ b.base_rate_percent }} %){% endif %}.</p>
+  {% if b.factors %}
+  <h3>Pourquoi ce score ?</h3>
+  <p class="sc-note">Chaque valeur est remplacée par la valeur typique ; la variation du score indique son poids (en points de pourcentage).</p>
+  <ul>{% for f in b.factors %}<li>{{ f.text }} : {% if f.points > 0 %}+{% endif %}{{ f.points }} points</li>{% endfor %}</ul>
+  {% endif %}
+  <h3>Pistes d'action</h3>
+  <ul>{% for a in b.actions %}<li>{{ a }}</li>{% endfor %}</ul>
+</section>
+{% endfor %}
+{% if diabetes_known %}<p class="sc-note">Diabète déjà connu : pas de dépistage du diabète. Le diabète est pris en compte dans le score cardiaque.</p>{% endif %}
+
+<section class="sc-group">
+  <h2>Décision et suivi</h2>
+  <p class="sc-note">{{ decision_help }}</p>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% if decision_form.non_field_errors %}<div class="errorlist" role="alert">{{ decision_form.non_field_errors }}</div>{% endif %}
+    {% for field in decision_form %}
+    <div class="sc-q"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% for e in field.errors %}<span class="errorlist" role="alert">{{ e }}</span>{% endfor %}</div>
+    {% endfor %}
+    <p><button type="submit">Enregistrer la décision</button></p>
+  </form>
+  {% if evaluation.decision != "pending" %}<p>Décision enregistrée : <strong>{{ evaluation.get_decision_display }}</strong>{% if evaluation.follow_up_date %}, suivi le <strong>{{ evaluation.follow_up_date|date:"d/m/Y" }}</strong>{% endif %}.</p>{% endif %}
+</section>
+
+<p><a href="{% url 'obj01_screening:index' %}">Nouveau dépistage</a></p>
+<form method="post" action="{% url 'obj01_screening:delete' evaluation.pk %}" class="sc-delete">
+  {% csrf_token %}<button type="submit" class="sc-danger">Supprimer ce dossier</button>
+</form>
+
+<details class="sc-about">
+  <summary>Limites de l'outil</summary>
+  <ul>{% for l in limits %}<li>{{ l }}</li>{% endfor %}</ul>
+</details>
+{% endblock %}
